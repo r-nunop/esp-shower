@@ -15,7 +15,7 @@
 
 static const char *TAG = "sensor_temp";
 
-#define TEMP_TIMEOUT_US       (3000000LL) // 3 s sin lectura válida -> desconectado
+#define TEMP_TIMEOUT_US       (3000000LL)
 #define TEMP_MIN_VALIDA_C     (-10.0f)
 #define TEMP_MAX_VALIDA_C     (100.0f)
 #define TEMP_TASK_STACK       4096
@@ -65,7 +65,6 @@ static bool buscar_ds18b20(void)
 static void temp_task(void *arg)
 {
     (void)arg;
-    // El DS18B20 devuelve 85.0 °C por defecto al encenderse antes de convertir
     bool descartar_85 = true;
 
     while (1) {
@@ -77,7 +76,6 @@ static void temp_task(void *arg)
             descartar_85 = true;
         }
 
-        // Conversión a 12 bits (~750 ms): bloquea solo esta tarea, nunca a fsm_task
         esp_err_t err = ds18b20_trigger_temperature_conversion(s_ds18b20);
         if (err != ESP_OK) {
             ESP_LOGW(TAG, "Fallo al disparar conversión: %s", esp_err_to_name(err));
