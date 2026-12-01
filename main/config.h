@@ -18,7 +18,7 @@
 // Sin comprobar: STEMinds enciende los MOSFET de los sensores con nivel alto
 #define MOSFET_NIVEL_ON       1
 
-#define PIN_ONEWIRE           GPIO_NUM_19
+#define PIN_ONEWIRE    GPIO_NUM_19
 #define NIVEL_VALOR_CON_AGUA  1
 // Para que el oleaje del agua no dispare un error de nivel
 #define NIVEL_ANTIRREBOTE_MS  500
