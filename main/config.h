@@ -7,12 +7,15 @@
 #define PIN_NIVEL             GPIO_NUM_21
 #define PIN_LED               GPIO_NUM_14
 
-// Placa de extensión. IO12 arranca en bajo, así la placa está apagada durante el reset
-#define PIN_EXT_ALIM          GPIO_NUM_12
+// Placa de extensión
 #define PIN_I2C_SDA           GPIO_NUM_32
 #define PIN_I2C_SCL           GPIO_NUM_33
-#define MCP_RELE_VALVULA      0     // relé 1 (GPA0)
-#define MCP_RELE_CALENTADOR   1     // relé 2 (GPA1), activa el IN del módulo de 30 A
+#define MCP_RELE_CALENTADOR   1     // relé 2 (GPA1), activa el módulo de 30 A
+// Relé Gravity DFR0017 de la válvula motorizada, en GPA5 (conector J11). Activo en alto
+#define MCP_RELE_VALVULA      5
+#define VALVULA_NIVEL_ON      1
+// Tiempo que tarda la válvula en abrir. Provisional: cronometrarla
+#define VALVULA_T_APERTURA_MS 8000
 // Sin comprobar: probarlo con la placa antes de conectar el calentador
 #define RELE_EXT_NIVEL_ON     1
 // Sin comprobar: STEMinds enciende los MOSFET de los sensores con nivel alto
@@ -30,7 +33,7 @@
 #define HISTERESIS_C          1.0f
 
 #define TURBIDEZ_CANAL_ADS    0     // AIN0
-#define TURBIDEZ_DIVISOR      1.5f  // divisor 10k/20k antes del ADS
+#define TURBIDEZ_DIVISOR      1.0f  // sin divisor: el ADS mide a ±6,144 V
 // Voltios del sensor, del datasheet. Hay que calibrarlo con el sensor real: con agua limpia da más tensión
 #define TURBIDEZ_V_LIMPIA     4.2f
 #define TURBIDEZ_V_TURBIA     2.5f

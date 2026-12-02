@@ -12,23 +12,23 @@ static const char *TAG = "MCP23017";
 static i2c_master_dev_handle_t dev = NULL;
 static bool fallo = true;
 
-// Si el MCP no responde no sabemos cómo están los relés, así que se corta la extensión
-static void cortar_extension(void)
+// En la V1.0 no hay forma de quitar la alimentación a la extensión: si el MCP falla,
+// la FSM pasa a ERROR y sigue intentando apagar los relés en cada vuelta
+static void marcar_fallo(void)
 {
-    bus_i2c_cortar_extension();
+    if (!fallo) ESP_LOGE(TAG, "Fallo en el MCP23017");
     fallo = true;
-    ESP_LOGE(TAG, "Fallo en el MCP23017: extensión sin alimentación");
 }
 
 static esp_err_t escribir_reg(uint8_t reg, uint8_t valor)
 {
-    if (fallo) return ESP_ERR_INVALID_STATE;
+    if (dev == NULL) return ESP_ERR_INVALID_STATE;
 
     uint8_t buf[2] = { reg, valor };
     // Un reintento por si ha sido ruido puntual en el bus
     esp_err_t ret = i2c_master_transmit(dev, buf, sizeof(buf), TIMEOUT_MS);
     if (ret != ESP_OK) ret = i2c_master_transmit(dev, buf, sizeof(buf), TIMEOUT_MS);
-    if (ret != ESP_OK) cortar_extension();
+    if (ret != ESP_OK) marcar_fallo();
     return ret;
 }
 
@@ -50,7 +50,7 @@ esp_err_t mcp23017_init(void)
     }
     if (dir == 0) {
         ESP_LOGE(TAG, "No encontrado en 0x27 ni en 0x20");
-        cortar_extension();
+        marcar_fallo();
         return ESP_ERR_NOT_FOUND;
     }
     ESP_LOGI(TAG, "Encontrado en 0x%02x", dir);
@@ -63,7 +63,7 @@ esp_err_t mcp23017_init(void)
     esp_err_t ret = i2c_master_bus_add_device(bus, &cfg, &dev);
     if (ret != ESP_OK) {
         dev = NULL;
-        cortar_extension();
+        marcar_fallo();
         return ret;
     }
     fallo = false;
