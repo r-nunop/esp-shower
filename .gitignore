@@ -8,3 +8,5 @@ dependencies.lock
 .cproject
 .project
 *.log
+.metadata/
+tool_set_config.json

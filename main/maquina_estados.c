@@ -180,18 +180,20 @@ static void aplicar_actuadores(void)
 {
     switch (estado) {
     case EST_LLENADO:
-        actuadores_bomba(true);
+        // Llenado a mano: la bomba está dentro del depósito y no puede ir en seco
+        actuadores_bomba(false);
         actuadores_valvula_ducha(false);
         actuadores_calentador(false);
         break;
     case EST_PRECALENTAMIENTO:
-        actuadores_bomba(true);
+        actuadores_bomba(false);
         actuadores_valvula_ducha(false);
         actuadores_calentador(calentador_on);
         break;
     case EST_DUCHA:
-        actuadores_bomba(true);
+        // La válvula tarda en abrir: la bomba espera para no empujar contra ella
         actuadores_valvula_ducha(true);
+        actuadores_bomba(en_estado_ms() >= VALVULA_T_APERTURA_MS);
         actuadores_calentador(calentador_on);
         break;
     default:
@@ -214,8 +216,9 @@ static void guardar_instantanea(const lecturas_t *l)
 
 static void fsm_task(void *arg)
 {
-    // Si esta tarea se cuelga, el watchdog reinicia el chip y los relés
-    // vuelven a OFF (ver CONFIG_ESP_TASK_WDT_PANIC en sdkconfig.defaults).
+    // Si esta tarea se cuelga, el watchdog reinicia el chip (CONFIG_ESP_TASK_WDT_PANIC).
+    // La bomba (IO23) se apaga sola con el reinicio; los relés del MCP23017 mantienen
+    // su estado hasta que actuadores_init() los vuelve a escribir al arrancar.
     ESP_ERROR_CHECK_WITHOUT_ABORT(esp_task_wdt_add(NULL));
 
     for (;;) {

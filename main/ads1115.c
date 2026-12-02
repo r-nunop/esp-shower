@@ -15,11 +15,12 @@ static const char *TAG = "ADS1115";
 // Campos del registro de configuración, según el datasheet del ADS1115
 #define CFG_INICIO      0x8000                    // OS = 1
 #define CFG_CANAL(c)    (0x4000 | ((c) << 12))    // MUX = 1xx: AINc respecto a GND
-#define CFG_PGA_4V      0x0200                    // PGA = 001: ±4,096 V
+// PGA = 000: ±6,144 V. Con el ADS a 5 V mide hasta 5 V, y el sensor da hasta 4,5 V
+#define CFG_PGA_6V      0x0000
 #define CFG_SINGLE      0x0100                    // MODE = 1
 #define CFG_250SPS      0x00A0                    // DR = 101
 #define CFG_SIN_COMP    0x0003                    // COMP_QUE = 11
-#define FONDO_ESCALA_V  4.096f
+#define FONDO_ESCALA_V  6.144f
 
 static i2c_master_dev_handle_t dev = NULL;
 
@@ -58,7 +59,7 @@ esp_err_t ads1115_leer_v(int canal, float *voltios)
     if (dev == NULL) return ESP_ERR_INVALID_STATE;
     if (canal < 0 || canal > 3) return ESP_ERR_INVALID_ARG;
 
-    uint16_t config = CFG_INICIO | CFG_CANAL(canal) | CFG_PGA_4V | CFG_SINGLE | CFG_250SPS | CFG_SIN_COMP;
+    uint16_t config = CFG_INICIO | CFG_CANAL(canal) | CFG_PGA_6V | CFG_SINGLE | CFG_250SPS | CFG_SIN_COMP;
     uint8_t buf[3] = { REG_CONFIG, config >> 8, config & 0xFF };
     esp_err_t ret = i2c_master_transmit(dev, buf, sizeof(buf), TIMEOUT_MS);
     if (ret != ESP_OK) return ret;
