@@ -4,19 +4,26 @@
 #include "mcp23017.h"
 #include "driver/gpio.h"
 
-// Los 4 relés de la extensión (GPA0-GPA3) como salidas, también los que no se usan
-#define MASCARA_RELES   0x0F
-#define OLAT_APAGADO    (RELE_EXT_NIVEL_ON ? 0x00 : MASCARA_RELES)
+// Puerto A: bits 0-3 relés de la extensión (también los que no se usan), bit 4 buzzer
+#define BITS_RELES      0x0F
+#define BIT_BUZZER      (1 << MCP_BIT_BUZZER)
+#define MASCARA_SALIDAS (BITS_RELES | BIT_BUZZER)
+#define OLAT_APAGADO    (RELE_EXT_NIVEL_ON ? 0x00 : BITS_RELES)
 
 static uint8_t olat = OLAT_APAGADO;
 
-static void rele_ext(int n, bool on)
+// Todas las escrituras del puerto A pasan por aquí, para no pisar los otros bits
+static void escribir_bit(int n, bool nivel)
 {
-    bool nivel = on ? RELE_EXT_NIVEL_ON : !RELE_EXT_NIVEL_ON;
     uint8_t nuevo = nivel ? (olat | (1 << n)) : (olat & ~(1 << n));
     if (nuevo == olat) return;
 
     if (mcp23017_escribir(MCP_PUERTO_A, nuevo) == ESP_OK) olat = nuevo;
+}
+
+static void rele_ext(int n, bool on)
+{
+    escribir_bit(n, on ? RELE_EXT_NIVEL_ON : !RELE_EXT_NIVEL_ON);
 }
 
 void actuadores_init(void)
@@ -33,7 +40,7 @@ void actuadores_init(void)
     gpio_set_level(PIN_RELE_BOMBA, !BOMBA_NIVEL_ON);
 
     if (bus_i2c_init() == ESP_OK && mcp23017_init() == ESP_OK) {
-        mcp23017_configurar(MCP_PUERTO_A, OLAT_APAGADO, MASCARA_RELES);
+        mcp23017_configurar(MCP_PUERTO_A, OLAT_APAGADO, MASCARA_SALIDAS);
     }
 }
 
@@ -49,6 +56,9 @@ void actuadores_bomba(bool on)
 
 void actuadores_valvula_ducha(bool ducha)  { rele_ext(MCP_RELE_VALVULA, ducha); }
 void actuadores_calentador(bool on)        { rele_ext(MCP_RELE_CALENTADOR, on); }
+
+// Buzzer activo de 5 V en GPA4 (conector J11)
+void actuadores_buzzer(bool on) { escribir_bit(MCP_BIT_BUZZER, on); }
 
 void actuadores_todo_off(void)
 {

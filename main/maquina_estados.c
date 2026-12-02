@@ -242,7 +242,9 @@ static void fsm_task(void *arg)
         energia_modo_reposo(estado == EST_REPOSO);
         esp_task_wdt_reset();
 
-        int periodo_ms = estado == EST_REPOSO ? PERIODO_REPOSO_MS : PERIODO_FSM_MS;
+        // Mientras pita se mantiene el periodo rápido para que los pulsos duren lo que deben
+        bool lento = estado == EST_REPOSO && !avisos_activos();
+        int periodo_ms = lento ? PERIODO_REPOSO_MS : PERIODO_FSM_MS;
         TickType_t pasado = xTaskGetTickCount() - inicio;
         TickType_t periodo = pdMS_TO_TICKS(periodo_ms);
         if (pasado < periodo) xQueuePeek(cola_cmd, &c, periodo - pasado);

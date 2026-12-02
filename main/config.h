@@ -13,6 +13,7 @@
 #define PIN_I2C_SCL           GPIO_NUM_33
 #define MCP_RELE_VALVULA      0     // relé 1 (GPA0)
 #define MCP_RELE_CALENTADOR   1     // relé 2 (GPA1), activa el IN del módulo de 30 A
+#define MCP_BIT_BUZZER        4     // GPA4 (conector J11), activo en alto
 // Sin comprobar: probarlo con la placa antes de conectar el calentador
 #define RELE_EXT_NIVEL_ON     1
 // Sin comprobar: STEMinds enciende los MOSFET de los sensores con nivel alto
