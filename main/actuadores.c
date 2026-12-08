@@ -62,6 +62,9 @@ void actuadores_valvula_ducha(bool ducha)
 
 void actuadores_calentador(bool on)        { rele_ext(MCP_RELE_CALENTADOR, on); }
 
+// Buzzer activo de 5 V en GPA4 (conector J11)
+void actuadores_buzzer(bool on) { escribir_bit(MCP_BIT_BUZZER, on); }
+
 void actuadores_todo_off(void)
 {
     actuadores_calentador(false);

@@ -11,6 +11,7 @@
 #define PIN_I2C_SDA           GPIO_NUM_32
 #define PIN_I2C_SCL           GPIO_NUM_33
 #define MCP_RELE_CALENTADOR   1     // relé 2 (GPA1), activa el módulo de 30 A
+#define MCP_BIT_BUZZER        4     // GPA4 (conector J11), activo en alto
 // Relé Gravity DFR0017 de la válvula motorizada, en GPA5 (conector J11). Activo en alto
 #define MCP_RELE_VALVULA      5
 #define VALVULA_NIVEL_ON      1
