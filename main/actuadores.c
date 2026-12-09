@@ -28,6 +28,7 @@ static void rele_ext(int n, bool on)
 
 void actuadores_init(void)
 {
+#if !PLACA_DEVKIT
     gpio_set_level(PIN_RELE_BOMBA, !BOMBA_NIVEL_ON);
     gpio_config_t io = {
         .pin_bit_mask = 1ULL << PIN_RELE_BOMBA,
@@ -38,6 +39,7 @@ void actuadores_init(void)
     };
     gpio_config(&io);
     gpio_set_level(PIN_RELE_BOMBA, !BOMBA_NIVEL_ON);
+#endif
 
     if (bus_i2c_init() == ESP_OK && mcp23017_init() == ESP_OK) {
         mcp23017_configurar(MCP_PUERTO_A, OLAT_APAGADO, MASCARA_SALIDAS);
@@ -51,7 +53,20 @@ bool actuadores_ok(void)
 
 void actuadores_bomba(bool on)
 {
+#if PLACA_DEVKIT
+    rele_ext(MCP_RELE_BOMBA, on);
+#else
     gpio_set_level(PIN_RELE_BOMBA, on ? BOMBA_NIVEL_ON : !BOMBA_NIVEL_ON);
+#endif
+}
+
+void actuadores_bomba_bandeja(bool on)
+{
+#if USAR_BOMBA_BANDEJA
+    rele_ext(MCP_RELE_BANDEJA, on);
+#else
+    (void)on;
+#endif
 }
 
 // Relé activado = válvula abierta
@@ -69,5 +84,6 @@ void actuadores_todo_off(void)
 {
     actuadores_calentador(false);
     actuadores_bomba(false);
+    actuadores_bomba_bandeja(false);
     actuadores_valvula_ducha(false);
 }

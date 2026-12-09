@@ -1,6 +1,10 @@
 #pragma once
 #include "driver/gpio.h"
 
+// 1 = ESP32 DevKit + extensión (la bomba va en un relé de la extensión).
+// 0 = Eduponics Mini (la bomba va en su relé de IO23)
+#define PLACA_DEVKIT          1
+
 // Eduponics Mini
 #define PIN_RELE_BOMBA        GPIO_NUM_23
 #define BOMBA_NIVEL_ON        1
@@ -15,7 +19,11 @@
 // Placa de extensión
 #define PIN_I2C_SDA           GPIO_NUM_32
 #define PIN_I2C_SCL           GPIO_NUM_33
+#define MCP_RELE_BOMBA        0     // relé 1 (GPA0), bomba del depósito con PLACA_DEVKIT
 #define MCP_RELE_CALENTADOR   1     // relé 2 (GPA1), activa el módulo de 30 A
+// Bomba de la bandeja al depósito 2, relé 3 (GPA2). 0 si la bandeja vacía por gravedad
+#define USAR_BOMBA_BANDEJA    0
+#define MCP_RELE_BANDEJA      2
 #define MCP_BIT_BUZZER        4     // GPA4 (conector J11), activo en alto
 // Relé Gravity DFR0017 de la válvula motorizada, en GPA5 (conector J11). Activo en alto
 #define MCP_RELE_VALVULA      5
