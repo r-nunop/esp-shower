@@ -237,7 +237,7 @@ static void fsm_task(void *arg)
         sensor_turbidez_encender(estado == EST_FILTRADO);
         if (!actuadores_ok() && estado != EST_ERROR) ir_a(EST_ERROR, ERR_ACTUADORES);
 
-        pantalla_actualizar(estado, &l, t_obj, error_actual);
+        pantalla_actualizar(estado, &l, t_obj, error_actual, calentador_on, filtro_saturado);
         avisos_update();
 
         guardar_instantanea(&l);

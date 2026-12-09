@@ -7,6 +7,11 @@
 #define PIN_NIVEL             GPIO_NUM_21
 #define PIN_LED               GPIO_NUM_14
 
+// Pantalla 4D Systems por UART2 (IO13 e IO34 pasan sin usar por la extensión)
+#define PIN_PANTALLA_TX       GPIO_NUM_13
+#define PIN_PANTALLA_RX       GPIO_NUM_34
+#define PANTALLA_BAUDIOS      9600   // "Speed" del proyecto de Workshop4
+
 // Placa de extensión
 #define PIN_I2C_SDA           GPIO_NUM_32
 #define PIN_I2C_SCL           GPIO_NUM_33

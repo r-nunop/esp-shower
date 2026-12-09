@@ -11,7 +11,7 @@ Options
     Multidrop                    No
     Destination                  1
     DestBank                     0
-    MainForm                     0
+    MainForm                     1
     SndBuf                       0
     ButtonDisable                No
     SignedDigits                 No
@@ -118,14 +118,14 @@ LedDigits
     Color                        BLACK
     Decimals                     1
     Digits                       3
-    Height                       127
+    Height                       90
     LeadingZero                  Yes
-    Left                         164
+    Left                         170
     OutlineColor                 BLACK
     Palette.High                 clLime
     Palette.Low                  0x005100
-    Top                          204
-    Width                        146
+    Top                          200
+    Width                        134
     OnChanged                    ''
     OnTouchMoving                ''
     OnTouchPressed               ''
@@ -191,7 +191,7 @@ WinButton
     Font.Name                    Tahoma
     Font.Size                    28
     Font.Style                   [Bold]
-    Height                       54
+    Height                       48
     Left                         165
     Matrix                       -1
     Momentary                    Yes
@@ -214,8 +214,8 @@ WinButton
     StatusWhenOn.Size            8
     StatusWhenOn.Style           []
     StatusWhenOn.Visible         Yes
-    Top                          341
-    Width                        68
+    Top                          298
+    Width                        70
     OnChanged                    'Report Message'
     OnTouchMoving                ''
     OnTouchPressed               ''
@@ -239,7 +239,7 @@ WinButton
     Font.Name                    Tahoma
     Font.Size                    28
     Font.Style                   []
-    Height                       54
+    Height                       48
     Left                         240
     Matrix                       -1
     Momentary                    Yes
@@ -262,7 +262,7 @@ WinButton
     StatusWhenOn.Size            8
     StatusWhenOn.Style           []
     StatusWhenOn.Visible         Yes
-    Top                          341
+    Top                          298
     Width                        70
     OnChanged                    'Report Message'
     OnTouchMoving                ''
@@ -285,9 +285,9 @@ WinButton
     Font.Color                   clWindowText
     Font.Effects                 []
     Font.Name                    Tahoma
-    Font.Size                    22
+    Font.Size                    16
     Font.Style                   [Bold]
-    Height                       66
+    Height                       48
     Left                         165
     Matrix                       -1
     Momentary                    Yes
@@ -310,8 +310,8 @@ WinButton
     StatusWhenOn.Size            8
     StatusWhenOn.Style           []
     StatusWhenOn.Visible         Yes
-    Top                          404
-    Width                        145
+    Top                          352
+    Width                        120
     OnChanged                    'Report Message'
     OnTouchMoving                ''
     OnTouchPressed               ''
@@ -388,7 +388,7 @@ Strings
     Alias                        OK
     Alignment                    Center
     BGcolor                      BLACK
-    Height                       50
+    Height                       55
     FGcolor                      WHITE
     Font.Bold                    Yes
     Font.CharSet                 ANSI
@@ -401,8 +401,8 @@ Strings
     Left                         10
     Strings                      OK\n
     StringsStyle                 Message
-    Top                          12
-    Width                        222
+    Top                          10
+    Width                        300
     OnChanged                    ''
 end
 Strings
@@ -420,11 +420,11 @@ Strings
     Font.Size                    -30
     Font.Strikethrough           No
     Font.Underline               No
-    Left                         11
+    Left                         10
     Strings                      CALENTANDO\n
     StringsStyle                 Message
     Top                          10
-    Width                        298
+    Width                        300
     OnChanged                    ''
 end
 Strings
@@ -442,11 +442,11 @@ Strings
     Font.Size                    -35
     Font.Strikethrough           No
     Font.Underline               No
-    Left                         11
+    Left                         10
     Strings                      LLENAR\n
     StringsStyle                 Message
     Top                          10
-    Width                        218
+    Width                        300
     OnChanged                    ''
 end
 Strings
@@ -464,11 +464,11 @@ Strings
     Font.Size                    -35
     Font.Strikethrough           No
     Font.Underline               No
-    Left                         12
+    Left                         10
     Strings                      FILTRO\n
     StringsStyle                 Message
-    Top                          8
-    Width                        298
+    Top                          10
+    Width                        300
     OnChanged                    ''
 end
 Strings
@@ -514,4 +514,325 @@ Strings
     Top                          150
     Width                        146
     OnChanged                    ''
+end
+WinButton
+    Name                         Winbutton3
+    Alias                        Detener
+    Appearance.Alignment         Center
+    Appearance.Layout            Left
+    Appearance.PictureAlignment  Right
+    Appearance.SimpleLayout      No
+    Appearance.Spacing           3
+    AutoSizeToPicture            No
+    Bevel                        Yes
+    BevelColor                   clWhite
+    Caption                      Detener
+    Color                        clGray
+    Font.Color                   clWindowText
+    Font.Effects                 []
+    Font.Name                    Tahoma
+    Font.Size                    16
+    Font.Style                   [Bold]
+    Height                       56
+    Left                         164
+    Matrix                       -1
+    Momentary                    Yes
+    Picture                      (None)
+    StatusWhenOff.BGcolor        RED
+    StatusWhenOff.Caption        ''
+    StatusWhenOff.Glow           Yes
+    StatusWhenOff.Color          WHITE
+    StatusWhenOff.Effects        []
+    StatusWhenOff.Name           Tahoma
+    StatusWhenOff.Size           8
+    StatusWhenOff.Style          []
+    StatusWhenOff.Visible        Yes
+    StatusWhenOn.BGcolor         RED
+    StatusWhenOn.Caption         ''
+    StatusWhenOn.Glow            Yes
+    StatusWhenOn.Color           WHITE
+    StatusWhenOn.Effects         []
+    StatusWhenOn.Name            Tahoma
+    StatusWhenOn.Size            8
+    StatusWhenOn.Style           []
+    StatusWhenOn.Visible         Yes
+    Top                          408
+    Width                        146
+    OnChanged                    'Report Message'
+    OnTouchMoving                ''
+    OnTouchPressed               ''
+    OnTouchReleased              ''
+end
+UserLed
+    Name                         Userled4
+    Alias                        Pendiente
+    Active                       No
+    Bevel.BorderColor            clBtnFace
+    Bevel.BorderWidth            0
+    Bevel.InnerColor             clBtnFace
+    Bevel.InnerHighlight         clLime
+    Bevel.InnerOutline           None
+    Bevel.InnerShadow            0x005100
+    Bevel.InnerSpace             1
+    Bevel.InnerStyle             None
+    Bevel.Innerwidth             1
+    Bevel.OuterColor             clBtnFace
+    Bevel.OuterHighlight         clBtnHighlight
+    Bevel.OuterOutline           Outer
+    Bevel.OuterShadow            clBtnShadow
+    Bevel.OuterSpace             0
+    Bevel.OuterStyle             Raised
+    Bevel.Outerwidth             1
+    Bevel.Visible                No
+    Height                       14
+    Left                         293
+    OutlineColor                 BLACK
+    OutlineWidth                 0
+    PaletteEx.High1              clLime
+    PaletteEx.High2              BLACK
+    PaletteEx.Low1               0x303030
+    PaletteEx.Low2               BLACK
+    Top                          369
+    Width                        14
+    OnChanged                    ''
+end
+Form
+    Name                         Form1
+    Alias                        Inicio
+    Bgtype                       Color
+    Color                        0x3A1F0A
+    Image                        (None)
+    Source.Height                0
+    Source.Left                  0
+    Source.Top                   0
+    Source.Width                 0
+    OnActivate                   ''
+    OnCreate                     ''
+    OnRepeat                     ''
+    OnTouchMoving                ''
+    OnTouchPressed               ''
+    OnTouchReleased              ''
+end
+Strings
+    Name                         Strings6
+    Alias                        Titulo
+    Alignment                    Center
+    BGcolor                      0x3A1F0A
+    Height                       50
+    FGcolor                      clAqua
+    Font.Bold                    Yes
+    Font.CharSet                 ANSI
+    Font.Italic                  No
+    Font.Name                    Arial
+    Font.Opaque                  Yes
+    Font.Size                    -30
+    Font.Strikethrough           No
+    Font.Underline               No
+    Left                         10
+    Strings                      S-PockShower\n
+    StringsStyle                 Message
+    Top                          70
+    Width                        300
+    OnChanged                    ''
+end
+Strings
+    Name                         Strings8
+    Alias                        Subtitulo
+    Alignment                    Center
+    BGcolor                      0x3A1F0A
+    Height                       35
+    FGcolor                      clSilver
+    Font.Bold                    Yes
+    Font.CharSet                 ANSI
+    Font.Italic                  No
+    Font.Name                    Arial
+    Font.Opaque                  Yes
+    Font.Size                    -22
+    Font.Strikethrough           No
+    Font.Underline               No
+    Left                         10
+    Strings                      'Ducha portátil\n'
+    StringsStyle                 Message
+    Top                          125
+    Width                        300
+    OnChanged                    ''
+end
+WinButton
+    Name                         Winbutton4
+    Alias                        Iniciar
+    Appearance.Alignment         Center
+    Appearance.Layout            Left
+    Appearance.PictureAlignment  Right
+    Appearance.SimpleLayout      No
+    Appearance.Spacing           3
+    AutoSizeToPicture            No
+    Bevel                        Yes
+    BevelColor                   clWhite
+    Caption                      'Iniciar ducha'
+    Color                        0x2E8B00
+    Font.Color                   clWhite
+    Font.Effects                 []
+    Font.Name                    Tahoma
+    Font.Size                    22
+    Font.Style                   [Bold]
+    Height                       110
+    Left                         40
+    Matrix                       -1
+    Momentary                    Yes
+    Picture                      (None)
+    StatusWhenOff.BGcolor        RED
+    StatusWhenOff.Caption        ''
+    StatusWhenOff.Glow           Yes
+    StatusWhenOff.Color          WHITE
+    StatusWhenOff.Effects        []
+    StatusWhenOff.Name           Tahoma
+    StatusWhenOff.Size           8
+    StatusWhenOff.Style          []
+    StatusWhenOff.Visible        Yes
+    StatusWhenOn.BGcolor         RED
+    StatusWhenOn.Caption         ''
+    StatusWhenOn.Glow            Yes
+    StatusWhenOn.Color           WHITE
+    StatusWhenOn.Effects         []
+    StatusWhenOn.Name            Tahoma
+    StatusWhenOn.Size            8
+    StatusWhenOn.Style           []
+    StatusWhenOn.Visible         Yes
+    Top                          230
+    Width                        240
+    OnChanged                    'Report Message'
+    OnTouchMoving                ''
+    OnTouchPressed               ''
+    OnTouchReleased              ''
+end
+Strings
+    Name                         Strings9
+    Alias                        Pista
+    Alignment                    Center
+    BGcolor                      0x3A1F0A
+    Height                       35
+    FGcolor                      clGray
+    Font.Bold                    Yes
+    Font.CharSet                 ANSI
+    Font.Italic                  No
+    Font.Name                    Arial
+    Font.Opaque                  Yes
+    Font.Size                    -22
+    Font.Strikethrough           No
+    Font.Underline               No
+    Left                         10
+    Strings                      'Pulsa para empezar\n'
+    StringsStyle                 Message
+    Top                          360
+    Width                        300
+    OnChanged                    ''
+end
+Form
+    Name                         Form2
+    Alias                        Error
+    Bgtype                       Color
+    Color                        0x00002A
+    Image                        (None)
+    Source.Height                0
+    Source.Left                  0
+    Source.Top                   0
+    Source.Width                 0
+    OnActivate                   ''
+    OnCreate                     ''
+    OnRepeat                     ''
+    OnTouchMoving                ''
+    OnTouchPressed               ''
+    OnTouchReleased              ''
+end
+Strings
+    Name                         Strings7
+    Alias                        MsgError
+    Alignment                    Center
+    BGcolor                      0x00002A
+    Height                       60
+    FGcolor                      clWhite
+    Font.Bold                    Yes
+    Font.CharSet                 ANSI
+    Font.Italic                  No
+    Font.Name                    Arial
+    Font.Opaque                  Yes
+    Font.Size                    -35
+    Font.Strikethrough           No
+    Font.Underline               No
+    Left                         10
+    Strings                      ERROR\n
+    StringsStyle                 Message
+    Top                          70
+    Width                        300
+    OnChanged                    ''
+end
+Strings
+    Name                         Strings10
+    Alias                        MsgDetenido
+    Alignment                    Center
+    BGcolor                      0x00002A
+    Height                       35
+    FGcolor                      0x8080FF
+    Font.Bold                    Yes
+    Font.CharSet                 ANSI
+    Font.Italic                  No
+    Font.Name                    Arial
+    Font.Opaque                  Yes
+    Font.Size                    -22
+    Font.Strikethrough           No
+    Font.Underline               No
+    Left                         10
+    Strings                      'Ducha bloqueada\n'
+    StringsStyle                 Message
+    Top                          140
+    Width                        300
+    OnChanged                    ''
+end
+WinButton
+    Name                         Winbutton5
+    Alias                        Reset
+    Appearance.Alignment         Center
+    Appearance.Layout            Left
+    Appearance.PictureAlignment  Right
+    Appearance.SimpleLayout      No
+    Appearance.Spacing           3
+    AutoSizeToPicture            No
+    Bevel                        Yes
+    BevelColor                   clWhite
+    Caption                      Reiniciar
+    Color                        clRed
+    Font.Color                   clWhite
+    Font.Effects                 []
+    Font.Name                    Tahoma
+    Font.Size                    22
+    Font.Style                   [Bold]
+    Height                       110
+    Left                         40
+    Matrix                       -1
+    Momentary                    Yes
+    Picture                      (None)
+    StatusWhenOff.BGcolor        RED
+    StatusWhenOff.Caption        ''
+    StatusWhenOff.Glow           Yes
+    StatusWhenOff.Color          WHITE
+    StatusWhenOff.Effects        []
+    StatusWhenOff.Name           Tahoma
+    StatusWhenOff.Size           8
+    StatusWhenOff.Style          []
+    StatusWhenOff.Visible        Yes
+    StatusWhenOn.BGcolor         RED
+    StatusWhenOn.Caption         ''
+    StatusWhenOn.Glow            Yes
+    StatusWhenOn.Color           WHITE
+    StatusWhenOn.Effects         []
+    StatusWhenOn.Name            Tahoma
+    StatusWhenOn.Size            8
+    StatusWhenOn.Style           []
+    StatusWhenOn.Visible         Yes
+    Top                          230
+    Width                        240
+    OnChanged                    'Report Message'
+    OnTouchMoving                ''
+    OnTouchPressed               ''
+    OnTouchReleased              ''
 end
