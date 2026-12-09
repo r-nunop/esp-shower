@@ -194,7 +194,15 @@ static void aplicar_actuadores(void)
         // La válvula tarda en abrir: la bomba espera para no empujar contra ella
         actuadores_valvula_ducha(true);
         actuadores_bomba(en_estado_ms() >= VALVULA_T_APERTURA_MS);
+        actuadores_bomba_bandeja(true);
         actuadores_calentador(calentador_on);
+        break;
+    case EST_FILTRADO:
+        // La bandeja se sigue vaciando al depósito 2 hasta medir la turbidez
+        actuadores_bomba(false);
+        actuadores_valvula_ducha(false);
+        actuadores_calentador(false);
+        actuadores_bomba_bandeja(true);
         break;
     default:
         actuadores_todo_off();
@@ -217,8 +225,8 @@ static void guardar_instantanea(const lecturas_t *l)
 static void fsm_task(void *arg)
 {
     // Si esta tarea se cuelga, el watchdog reinicia el chip (CONFIG_ESP_TASK_WDT_PANIC).
-    // La bomba (IO23) se apaga sola con el reinicio; los relés del MCP23017 mantienen
-    // su estado hasta que actuadores_init() los vuelve a escribir al arrancar.
+    // Los relés del MCP23017 (con PLACA_DEVKIT también la bomba) mantienen su estado
+    // hasta que actuadores_init() los vuelve a escribir al arrancar.
     ESP_ERROR_CHECK_WITHOUT_ABORT(esp_task_wdt_add(NULL));
 
     for (;;) {
