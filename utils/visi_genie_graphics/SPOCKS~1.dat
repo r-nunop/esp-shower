@@ -1,0 +1,10 @@
+"Userled0" 0000 0000 F2 49
+"Userled1" 4A00 0000 A5 49
+"Leddigits0" 9400 0000 A4 CC
+"iLeddigits0" 2600 0001 A4 CC
+"Thermometer0" 0400 0003 0A C2
+"Winbutton0" 3A00 0074 A5 155
+"Winbutton1" 7400 0074 F0 155
+"Winbutton2" B000 0074 A5 194
+"Userled2" 4600 0075 57 49
+"Userled3" 9000 0075 0A 49

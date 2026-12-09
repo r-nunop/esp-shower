@@ -1,0 +1,94 @@
+linked : 13    main 000250
+ stmt:Offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset
+  171:000259 
+
+ stmt:Offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset
+  441:00025b   443:000263   444:00026c   445:000275   446:00027e   447:000287   448:00028f   449:000295 
+  460:0002a0   466:0002b1   467:0002b8   468:0002bf   469:0002c6   470:0002cd   471:0002d4   472:0002db 
+  473:0002e2   474:0002e9   475:0002f0   476:0002f7   477:0002fe   478:000305   479:00030c   480:000313 
+  481:00031a   482:000321   483:000328   484:00032f   485:000336   486:00033d   487:000344   488:00034b 
+  489:000352   490:000359   491:000360   492:000367   493:00036e   494:000375   495:00037c   496:000383 
+  497:00038a   498:000391   499:000398   500:0003a9   501:0003ba   502:0003cb   503:0003dc   504:0003e2 
+  507:0003e8   509:0003f6   510:0003fe   511:000406   512:000412   513:00041e   515:00042a   516:000442 
+  520:000468   521:000472   522:000479   523:000491   524:00049e   525:0004aa   526:0004b3   527:0004c4 
+  535:0004da   538:0004e1   542:0004e9   543:0004f1   544:0004f8   547:0004f8   548:000503   549:00050c 
+  550:000515   552:000527   553:000536   554:00053e   555:000544   556:00054e   557:000556   558:00055f 
+  559:000567   560:00056c   562:000575   563:00057d   564:000586   565:000592   569:00059d   572:0005a7 
+  573:0005ba   575:0005be   577:0005c5   578:0005cf   579:0005e2   580:0005ea   581:0005f0   582:0005f9 
+  583:000601   584:00060a   585:00060f   587:000618   588:00062b   589:000637   590:000643   594:00064e 
+  596:000657   599:00065e   601:000670   602:000675   604:00067e   606:000688   607:000691   609:0006a3 
+  610:0006a8   612:0006b1   613:0006c3   615:0006cb   616:0006d4   618:0006e6   619:0006eb   621:0006f4 
+  622:0006fc   624:000704   625:00070d   626:000715   627:00071b   635:000721   636:00072c   637:00074a 
+  638:000758   639:000775   641:00077b   642:000783   643:00078c   645:000795   646:00079d   647:0007a3 
+  650:0007a9   651:0007b4   652:0007bf   654:0007c8   655:0007ce   656:0007d5   658:0007db   659:0007e3 
+  660:0007f3   661:0007fa   662:000800   662:000808   663:000811   668:00082c   671:000835   672:000835 
+  674:000835   675:000835   677:000835   679:000835   681:000835   682:000835   683:000835   685:000835 
+  687:000835   688:000835   689:000835   690:000835   691:000846   692:000856   693:000856   694:00085f 
+  695:000867   696:000871   698:00087a   699:000883   701:00088c   702:000899   703:0008a1   704:0008ac 
+  706:0008b9   709:0008c0   712:0008cc   713:0008d4   715:0008e0   718:0008ed   719:0008f5   721:0008f6 
+  723:0008f6 
+
+linked : 12    DoGFXObjects 0008F7
+linked : 11    UpdateObjects 0008F8
+ stmt:Offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset
+  377:0008f8   378:000908   379:00091b   380:00092a   381:000935   382:000953   383:00095c   385:000968 
+  387:000971   387:000979   389:00097f   390:000989   391:000991   392:00099b   393:0009a4   394:0009b9 
+  395:0009c2   396:0009cc   398:0009d6   399:000a0e   400:000a17   401:000a23   402:000a2c   403:000a35 
+  404:000a3f   405:000a56   406:000a5f   407:000a76   408:000a7f   409:000a91   411:000ab5   412:000acb 
+  413:000ad4   414:000aed   416:000b11   417:000b27   418:000b30   419:000b3d   421:000b5b   422:000b64 
+  423:000b78   427:000b93 
+
+linked : 10    ActivateForm 000BA1
+ stmt:Offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset
+  332:000ba1   333:000baa   334:000bce   335:000bdc   339:000bec   341:000bf2   342:000c00   343:000c10 
+  344:000c16   348:000c1c   349:000c40   350:000c4f   351:000c54   352:000c58   354:000c69   355:000c7c 
+  357:000c88   357:000c91   358:000c9b   359:000ca3   360:000cac   361:000cb4   367:000cc8   368:000ce0 
+  369:000ced 
+
+linked : 9     ledDigitsDisplay 000D04
+ stmt:Offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset
+  297:000d06   297:000d19   298:000d1a   299:000d29   300:000d30   301:000d37   302:000d37   303:000d40 
+  305:000d4d   307:000d59   308:000d6a   309:000d72   310:000d7c   311:000d80   312:000d8a   313:000d95 
+  314:000db1   315:000dc0   316:000dda   317:000de2   319:000deb   322:000df1   323:000dff   324:000e1b 
+
+linked : 8     TurnOffButtons 000E2C
+ stmt:Offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset
+  279:000e2c   280:000e44   281:000e4d   282:000e5d   283:000e64   284:000e71   285:000e88   286:000e96 
+
+linked : 7     WriteObject 000EA7
+ stmt:Offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset
+  236:000ea7   237:000eaf   238:000eb7   240:000eb8   241:000ecb   242:000ed2   243:000ef0   243:000ef0 
+  244:000ef0   245:000f05   246:000f08   246:000f08   246:000f08   248:000f0f   249:000f18   250:000f27 
+  251:000f30   252:000f38   253:000f45   255:000f51   258:000f5d   258:000f6e   259:000f7e   261:000f88 
+  263:000f91   264:000f99   265:000fa7   266:000fb5   268:000fb6   269:000fbe   270:000fca   272:000fcb 
+  273:000fd9   274:000fe3 
+
+linked : 6     ReadObject 000FE4
+ stmt:Offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset
+  213:000fe4   215:000fee   216:000ffd   217:001005   218:00100e   219:001021   220:001034   221:00103c 
+  223:001049   224:001059   224:001089   227:00108f 
+
+linked : 5     SendReport 00109E
+ stmt:Offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset
+  201:00109e   202:0010a6   203:0010ae   204:0010b6   205:0010c1   206:0010c9 
+
+linked : 4     seroutOcs 0010D0
+ stmt:Offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset
+  196:0010d0   197:0010d8 
+
+linked : 3     nak0 0010DF
+ stmt:Offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset
+  191:0010df   192:0010e7 
+
+linked : 2     seroutCS 0010EE
+ stmt:Offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset
+  186:0010ee   187:0010f6 
+
+linked : 1     PrintStrings 001100
+ stmt:Offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset  stmt:offset
+    3:001102     4:001111     5:001116     7:001123     9:00112c     9:001144    10:001145    11:001151 
+   14:00115d    15:001166    16:00118d    17:00119b    19:0011c4    20:0011e2    21:0011ea    22:0011fa 
+   26:001202    27:00120e    28:00121a    30:001222    32:001234    33:001239    34:00123f    35:00124a 
+   36:001252    37:00125a    40:00126b    41:00127b    42:001285    43:00128f    44:00129b    45:0012a7 
+   46:0012a7    47:0012b0    49:0012be    51:0012c9 
+
