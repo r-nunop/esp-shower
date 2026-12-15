@@ -57,8 +57,8 @@ Pendiente de medir con la placa (issue #5).
 
 ## Pantalla
 
-La pantalla va por UART (TX IO13, RX IO34). En light sleep, los bytes que llegan por RX mientras el chip duerme se pierden. [pantalla.c](../main/pantalla.c) lo resuelve así:
+La pantalla va por SPI y se dibuja con LVGL, que tiene una tarea y un temporizador propios. [pantalla.c](../main/pantalla.c) lo gestiona así:
 
-1. **Bloqueo del light sleep** (`ESP_PM_NO_LIGHT_SLEEP`) mientras la pantalla se está usando: fuera de REPOSO siempre, y en REPOSO durante el primer minuto tras el último toque.
-2. **Despertar por la línea RX** (`gpio_wakeup_enable` en IO34): un toque con el chip dormido lo despierta. Ese primer toque puede perderse, así que puede hacer falta pulsar dos veces.
-3. **Reloj REF_TICK en la UART** (`UART_SCLK_REF_TICK`): con la frecuencia dinámica el reloj APB cambia y los baudios se descuadrarían. REF_TICK no cambia con la frecuencia de la CPU.
+1. **Bloqueo del light sleep** (`ESP_PM_NO_LIGHT_SLEEP`) mientras la pantalla está encendida: fuera de REPOSO siempre, y en REPOSO durante el primer minuto tras el último toque.
+2. **Apagado en REPOSO**: pasado ese minuto se apaga la retroiluminación, se para LVGL (`lvgl_port_stop`) y se suelta el bloqueo.
+3. **Despertar por la táctil**: la línea T_IRQ del XPT2046 (IO13) baja al tocar. Está configurada como fuente de despertar del light sleep (`gpio_wakeup_enable`) y con una interrupción que avisa a la pantalla. Ese primer toque solo enciende la pantalla.

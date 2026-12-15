@@ -63,14 +63,14 @@ La placa original, la STEMinds Eduponics Mini, se averió (regulador de 3,3 V en
 - **Sensor de nivel** DFRobot SEN0204, sin contacto.
 - **Sensor de turbidez** DFRobot SEN0189. Da hasta unos 4,5 V y va al ADS1115 sin divisor (rango de ±6,144 V).
 - **Sensor de temperatura** DS18B20 (OneWire).
-- **Pantalla** 4D Systems gen4-uLCD-35DCT-CLB, táctil, por UART con el adaptador gen4-IB.
+- **Pantalla** TFT de 3,5" y 320×480 por SPI, con controlador ILI9488 y táctil resistiva XPT2046 (módulo tipo MSP3520). Va a 3,3 V.
 - **Buzzer** en GPA4.
 
 ### Alimentación
 
 - **Adaptador de 12 V**: al pin DC_12V del conector J5 de la extensión. Lo usan los relés, la bomba, la válvula y la bobina del relé de 30 A.
-- **5 V**: del USB del DevKit (cargador de 5 V y 2 A), por su pin 5V al pin VCC5V de J5. Alimenta la extensión, los sensores de 5 V y la pantalla.
-- **3,3 V**: del regulador del DevKit, al pin +3V3 de J5.
+- **5 V**: del USB del DevKit (cargador de 5 V y 2 A), por su pin 5V al pin VCC5V de J5. Alimenta la extensión y los sensores de 5 V.
+- **3,3 V**: del regulador del DevKit, al pin +3V3 de J5 y a la pantalla.
 - **Fuente independiente de 12 V y 15 A**: solo el calentador, con un fusible de 15 A.
 
 Todas las masas van unidas.
@@ -92,7 +92,7 @@ flowchart LR
     EXT -- "MOSFET GPB0, AIN0" --> TURB["Sensor de turbidez SEN0189"]
     DEV -- "IO21 (divisor)" --> NIVEL["Sensor de nivel SEN0204"]
     DEV -- "OneWire IO19" --> TEMP["DS18B20"]
-    DEV -- "UART IO13/IO34" --> PANT["Pantalla gen4-uLCD-35DCT"]
+    DEV -- "SPI IO18/IO23/IO27" --> PANT["Pantalla ILI9488 + táctil XPT2046"]
 ```
 
 ### Pines
@@ -104,7 +104,8 @@ Tal como están en [config.h](main/config.h):
 | I2C de la extensión | IO32 (SDA), IO33 (SCL) | Por el conector J5. |
 | Sensor de nivel | IO21 | El sensor da 5 V: va con un divisor de 10 kΩ (lado sensor) y 20 kΩ (a GND). `NIVEL_VALOR_CON_AGUA` por comprobar. |
 | DS18B20 | IO19 | Resistencia de 4,7 kΩ entre datos y 3,3 V. |
-| Pantalla | IO13 (TX del ESP32), IO34 (RX del ESP32) | 9600 baudios. |
+| Pantalla (ILI9488) | IO18 SCK, IO23 SDI, IO5 CS, IO4 DC, IO22 RESET, IO25 LED | SPI a 20 MHz. El SDO de la pantalla no se conecta. |
+| Táctil (XPT2046) | IO18 T_CLK, IO23 T_DIN, IO27 T_DO, IO26 T_CS, IO13 T_IRQ | Mismo bus SPI que la pantalla, a 1 MHz. |
 | Bomba | MCP23017 GPA0 (relé 1) | Con `PLACA_DEVKIT 1`. |
 | Calentador | MCP23017 GPA1 (relé 2) | Activa la bobina del relé de 30 A. |
 | Bomba de la bandeja | MCP23017 GPA2 (relé 3) | Opcional, desactivada con `USAR_BOMBA_BANDEJA 0`: la bandeja vacía por gravedad. |
@@ -133,7 +134,7 @@ Pendiente de rehacer con el montaje actual. El diseño del anteproyecto, con la 
 | [sensor_nivel.c](main/sensor_nivel.c) | Sensor de nivel con antirrebote. |
 | [sensor_turbidez.c](main/sensor_turbidez.c) | Turbidez por el ADS1115, con el MOSFET encendido solo durante FILTRADO. |
 | [sensor_temperatura.c](main/sensor_temperatura.c) | DS18B20. Una lectura por segundo fuera de REPOSO y una por minuto en REPOSO, soltando el bus entre medidas. |
-| [pantalla.c](main/pantalla.c) | Pantalla por el protocolo ViSi-Genie: pantallas de inicio, ducha y error, botones y estado. |
+| [pantalla.c](main/pantalla.c) | Pantalla táctil con LVGL: pantallas de inicio, ducha y error, botones y estado. |
 | [avisos.c](main/avisos.c) | Pitidos del buzzer y colores del LED WS2812 (este último solo en la Eduponics). |
 | [bus_i2c.c](main/bus_i2c.c) | Bus I2C compartido por el MCP23017 y el ADS1115. |
 | [mcp23017.c](main/mcp23017.c) | Driver del MCP23017. |
@@ -147,17 +148,19 @@ Las constantes (pines, tiempos y umbrales) están en [config.h](main/config.h) y
 
 ### Pantalla
 
-El diseño de Workshop4 está en [utils/visi_genie_graphics](utils/visi_genie_graphics). El ESP32 elige la pantalla según el estado:
+Las pantallas se dibujan desde el ESP32 con LVGL ([pantalla.c](main/pantalla.c)). El ESP32 elige la pantalla según el estado:
 
 | Pantalla | Estados | Contenido |
 |---|---|---|
-| Inicio (Form1) | REPOSO | Botón **Iniciar ducha**. |
-| Ducha (Form0) | LLENADO a FILTRADO | Termómetro con la temperatura del agua, temperatura objetivo, LEDs de nivel bajo, agua lista, calentando y filtro, mensaje de estado, botones ⬆ ⬇, **Aplicar** y **Detener**. |
-| Error (Form2) | ERROR | Botón **Reiniciar**. |
+| Inicio | REPOSO | Botón **Iniciar ducha**. |
+| Ducha | LLENADO a FILTRADO | Mensaje de estado, temperatura del agua con barra, LEDs de nivel bajo, agua lista, calentando y filtro, temperatura objetivo con botones **−** y **+**, **Aplicar** y **Detener**. |
+| Error | ERROR | Causa del error y botón **Reiniciar**. |
 
-⬆ y ⬇ cambian la temperatura objetivo de 0,5 en 0,5 °C, pero no se aplica hasta pulsar **Aplicar**. Un LED pequeño junto a Aplicar indica que hay un cambio sin aplicar, y a los 15 s sin pulsar se descarta. Iniciar, Detener y Reiniciar mandan las mismas órdenes que los RPC de ThingsBoard.
+**−** y **+** cambian la temperatura objetivo de 0,5 en 0,5 °C, pero no se aplica hasta pulsar **Aplicar**. Un LED pequeño junto a Aplicar indica que hay un cambio sin aplicar, y a los 15 s sin pulsar se descarta. Iniciar, Detener y Reiniciar mandan las mismas órdenes que los RPC de ThingsBoard.
 
-La librería de prueba ViSi-Genie original está en [utils/4d-genie-lcd](utils/4d-genie-lcd) y su documentación en [documents](documents).
+Librerías: `atanisoft/esp_lcd_ili9488` (pantalla), `atanisoft/esp_lcd_touch_xpt2046` (táctil) y `espressif/esp_lvgl_port` con LVGL 9.2. En REPOSO, tras un minuto sin tocarla, la pantalla se apaga y deja dormir al chip; un toque (T_IRQ) la vuelve a encender.
+
+El diseño y la librería de la pantalla 4D anterior (averiada) siguen en [utils](utils) como referencia.
 
 ### Tareas de FreeRTOS
 
@@ -165,7 +168,7 @@ La librería de prueba ViSi-Genie original está en [utils/4d-genie-lcd](utils/4
 |---|---|---|---|
 | `fsm_task` | 5 | Siempre | Máquina de estados. Periodo de 100 ms (1 s en REPOSO). La vigila el watchdog, que reinicia el chip si se cuelga. |
 | `temp_task` | 4 | Siempre | Lecturas del DS18B20. |
-| `pantalla_rx` | 4 | Siempre | Recibe los eventos de la pantalla. |
+| `taskLVGL` | 4 | Siempre | Dibuja la pantalla y lee la táctil (la crea `esp_lvgl_port`). |
 | `portal_ap` | 4 | Solo si la Wi-Fi guardada no llega a conectar | Abre el portal de configuración. Sin Wi-Fi guardada, el portal se abre directamente al arrancar. |
 | `telemetria` | 3 | Siempre | Envía la telemetría sin bloquear la máquina de estados. |
 | `ota_task` | 3 | Solo durante una OTA | Descarga e instala el firmware. |
@@ -180,7 +183,7 @@ La Wi-Fi, MQTT y lwIP tienen sus propias tareas dentro de ESP-IDF.
 | Componente | Uso |
 |---|---|
 | FreeRTOS | Tareas, colas, notificaciones y secciones críticas. |
-| `driver` | GPIO, UART de la pantalla y bus I2C (`driver/i2c_master.h`). |
+| `driver` | GPIO, bus SPI de la pantalla y bus I2C (`driver/i2c_master.h`). |
 | `esp_wifi`, `esp_netif`, `esp_event` | Wi-Fi y eventos de red. SNTP con `esp_netif_sntp`. |
 | `nvs_flash` | Datos internos del driver de Wi-Fi y estado de la OTA. |
 | `spiffs` | Archivo con las credenciales de la Wi-Fi. |
@@ -201,6 +204,9 @@ Declarados en [idf_component.yml](main/idf_component.yml) y descargados por el g
 |---|---|
 | `espressif/onewire_bus`, `espressif/ds18b20` | Sensor de temperatura. |
 | `espressif/led_strip` | LED WS2812 por el periférico RMT. |
+| `atanisoft/esp_lcd_ili9488` | Controlador ILI9488 de la pantalla (convierte el color a 18 bits, que es lo único que admite por SPI). |
+| `atanisoft/esp_lcd_touch_xpt2046` | Táctil resistiva XPT2046. |
+| `espressif/esp_lvgl_port` y `lvgl/lvgl` 9.2 | Dibujo de las pantallas, botones y lectura de la táctil. |
 
 ### Drivers propios
 
@@ -209,7 +215,6 @@ Declarados en [idf_component.yml](main/idf_component.yml) y descargados por el g
 | [bus_i2c.c](main/bus_i2c.c) | Crea un único bus I2C para el MCP23017 y el ADS1115. |
 | [mcp23017.c](main/mcp23017.c) | Busca el chip en 0x27 o 0x20 y escribe los puertos A (relés, buzzer y válvula) y B (MOSFET). Si falla, la máquina de estados pasa a ERROR y sigue intentando apagar los relés. |
 | [ads1115.c](main/ads1115.c) | Lectura single-shot a ±6,144 V y 250 muestras/s, con un tiempo máximo de espera. |
-| [pantalla.c](main/pantalla.c) | Protocolo ViSi-Genie (escritura de objetos, eventos y checksum XOR) sobre la UART2 con el reloj REF_TICK. |
 
 Los registros salen de los datasheets y la asignación de relés y MOSFET, del código de ejemplo de STEMinds (`micropython-eduponics`).
 
@@ -300,7 +305,7 @@ No publicar nunca un binario sin cambiar la versión, ni repetir un número de v
 
 ## Consumo
 
-La ducha pasa casi todo el tiempo en REPOSO. Ahí la telemetría baja a un envío por minuto, la máquina de estados a un ciclo por segundo, el sensor de temperatura a una lectura por minuto y el chip entra en light sleep, sin perder la conexión con ThingsBoard. Mientras se usa la pantalla, el light sleep se bloquea para no perder datos por la UART. No se usa deep sleep porque la placa tiene que responder en todo momento a un RPC o a la pantalla. La justificación y las estimaciones están en [politica_consumo.md](documents/politica_consumo.md).
+La ducha pasa casi todo el tiempo en REPOSO. Ahí la telemetría baja a un envío por minuto, la máquina de estados a un ciclo por segundo, el sensor de temperatura a una lectura por minuto y el chip entra en light sleep, sin perder la conexión con ThingsBoard. Mientras se usa la pantalla, el light sleep se bloquea; tras un minuto sin tocarla en REPOSO se apaga y el chip puede dormir. No se usa deep sleep porque la placa tiene que responder en todo momento a un RPC o a la pantalla. La justificación y las estimaciones están en [politica_consumo.md](documents/politica_consumo.md).
 
 ## Pruebas con el hardware
 
@@ -320,7 +325,7 @@ Hecho, sin probar en hardware:
 
 Pendiente:
 
-- Grabar en la pantalla el diseño actual y comprobar los eventos de los botones.
+- Probar la pantalla SPI: colores, orientación y calibración de la táctil.
 - Panel, alarmas y avisos por Telegram en ThingsBoard.
 - Cronometrar la apertura de la válvula y calibrar el sensor de turbidez.
 - Esquema eléctrico del montaje actual.
@@ -331,7 +336,7 @@ Limitaciones conocidas:
 - Un RPC responde `ok` cuando el comando entra en la cola, no cuando se ejecuta.
 - La conexión MQTT con ThingsBoard no va cifrada: el token del dispositivo viaja en claro.
 - El ESP32 no puede cortar la alimentación de la extensión: si falla, se pasa a ERROR y se sigue intentando apagar los relés.
-- En REPOSO, tras un minuto sin tocar la pantalla, el ESP32 duerme y el primer toque solo lo despierta: puede hacer falta pulsar dos veces.
+- En REPOSO, tras un minuto sin tocar la pantalla, se apaga: el primer toque solo la enciende.
 
 ## Autores
 

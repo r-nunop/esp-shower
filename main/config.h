@@ -6,15 +6,34 @@
 #define PLACA_DEVKIT          1
 
 // Eduponics Mini
-#define PIN_RELE_BOMBA        GPIO_NUM_23
+#define PIN_RELE_BOMBA        GPIO_NUM_23   // solo con PLACA_DEVKIT 0: choca con PIN_LCD_MOSI
 #define BOMBA_NIVEL_ON        1
 #define PIN_NIVEL             GPIO_NUM_21
 #define PIN_LED               GPIO_NUM_14
 
-// Pantalla 4D Systems por UART2 (IO13 e IO34 pasan sin usar por la extensión)
-#define PIN_PANTALLA_TX       GPIO_NUM_13
-#define PIN_PANTALLA_RX       GPIO_NUM_34
-#define PANTALLA_BAUDIOS      9600   // "Speed" del proyecto de Workshop4
+// Pantalla TFT de 3,5" 320x480 por SPI: controlador ILI9488 y táctil resistiva XPT2046.
+// Comparten SCK, MOSI y MISO; cada una tiene su CS. El SDO (MISO) de la pantalla no se conecta.
+// Todo a 3,3 V
+#define PANTALLA_SPI_HOST     SPI3_HOST      // VSPI: IO18 e IO23 son sus pines directos
+#define PANTALLA_SPI_HZ       (20 * 1000 * 1000)
+#define PANTALLA_ANCHO        320
+#define PANTALLA_ALTO         480
+#define PIN_LCD_SCLK          GPIO_NUM_18    // SCK  (y T_CLK)
+#define PIN_LCD_MOSI          GPIO_NUM_23    // SDI  (y T_DIN)
+#define PIN_TACTIL_MISO       GPIO_NUM_27    // T_DO
+#define PIN_LCD_CS            GPIO_NUM_5     // CS
+#define PIN_LCD_DC            GPIO_NUM_4     // DC/RS
+#define PIN_LCD_RST           GPIO_NUM_22    // RESET
+#define PIN_LCD_BL            GPIO_NUM_25    // LED. GPIO_NUM_NC si se conecta fijo a 3,3 V
+#define LCD_BL_NIVEL_ON       1
+#define PIN_TACTIL_CS         GPIO_NUM_26    // T_CS
+#define PIN_TACTIL_IRQ        GPIO_NUM_13    // T_IRQ, baja al tocar
+// Sin comprobar con la pantalla: si los colores salen invertidos o cambiados, tocar esto
+#define PANTALLA_INVERTIR_COLOR false
+// Sin comprobar: si el toque sale en otro sitio, probar a cambiar estos tres
+#define TACTIL_SWAP_XY        0
+#define TACTIL_MIRROR_X       0
+#define TACTIL_MIRROR_Y       0
 
 // Placa de extensión
 #define PIN_I2C_SDA           GPIO_NUM_32
