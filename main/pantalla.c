@@ -2,86 +2,69 @@
 #include "config.h"
 #include "maquina_estados.h"
 #include <math.h>
+#include <stdio.h>
+#include <stdint.h>
 #include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
-#include "freertos/queue.h"
-#include "driver/uart.h"
 #include "driver/gpio.h"
+#include "driver/spi_master.h"
+#include "esp_lcd_panel_io.h"
+#include "esp_lcd_panel_ops.h"
+#include "esp_lcd_ili9488.h"
+#include "esp_lcd_touch_xpt2046.h"
+#include "esp_lvgl_port.h"
 #include "esp_sleep.h"
 #include "esp_pm.h"
 #include "esp_timer.h"
 #include "esp_log.h"
 
+#if !PLACA_DEVKIT
+#error "Los pines de la pantalla SPI son para el DevKit: con la Eduponics IO23 es el relé de la bomba"
+#endif
+
 static const char *TAG = "PANTALLA";
 
-#define UART_PANTALLA     UART_NUM_2
-#define TAM_BUF_RX        256
-#define TAM_BUF_TX        256
-
-// Códigos de ViSi-Genie (geniePi.h de 4D Systems)
-#define GENIE_WRITE_OBJ     0x01
-#define GENIE_REPORT_EVENT  0x07
-#define OBJ_WINBUTTON       6
-#define OBJ_FORM            10
-#define OBJ_LEDDIGITS       15
-#define OBJ_STRINGS         17
-#define OBJ_THERMOMETER     18
-#define OBJ_USERLED         19
-
-// Objetos de utils/visi_genie_graphics/SPockShower_Screen.4DGenie
-#define FORM_DUCHA        0
-#define FORM_INICIO       1
-#define FORM_ERROR        2
-
-#define BTN_SUBIR         0
-#define BTN_BAJAR         1
-#define BTN_APLICAR       2
-#define BTN_DETENER       3
-#define BTN_INICIAR       4
-#define BTN_RESET         5
-
-#define LED_NIVEL_BAJO    0
-#define LED_AGUA_LISTA    1
-#define LED_CALENTANDO    2
-#define LED_FILTRO        3
-// LED pequeño junto a Aplicar: encendido mientras hay un cambio sin aplicar
-#define LED_PENDIENTE     4
-
-// Mensajes de estado de la pantalla de ducha: ocupan el mismo sitio
-#define STR_OK            0
-#define STR_CALENTANDO    1
-#define STR_LLENAR        2
-#define STR_FILTRO        3
-#define STR_ETQ_ACTUAL    4
-#define STR_ETQ_AJUSTAR   5
-#define STR_TITULO        6
-#define STR_ERROR         7
-#define STR_SUBTITULO     8
-#define STR_PISTA         9
-#define STR_DETENIDA      10
-
-#define DIG_OBJETIVO      0
-#define TERMOMETRO        0
-// Mínimo de la escala del termómetro en Workshop4. Comprobar con GTX que
-// enviar 48 marca 38 °C; si marca 48, poner esto a 0
-#define TERMO_MIN_C       (-10)
-#define TERMO_MAX_C       85
+// Líneas que dibuja LVGL de cada vez. El ESP32 no tiene PSRAM: no cabe la pantalla entera
+#define LINEAS_BUFFER     20
+#define PIXELES_BUFFER    (PANTALLA_ANCHO * LINEAS_BUFFER)
 
 #define PASO_TEMP_C       0.5f
-// Si se toca ⬆/⬇ y no se pulsa Aplicar, se vuelve al objetivo actual
+// Si se toca + o - y no se pulsa Aplicar, se vuelve al objetivo actual
 #define T_EDICION_US      (15 * 1000000LL)
-// En REPOSO se deja dormir al chip tras este tiempo sin tocar la pantalla
+// En REPOSO se apaga la pantalla y se deja dormir al chip tras este tiempo sin tocarla
 #define T_ACTIVA_US       (60 * 1000000LL)
-// Cada cierto tiempo se reenvía todo, por si la pantalla se ha reiniciado
-#define T_REENVIO_US      (10 * 1000000LL)
-#define T_REBOTE_US       300000LL
 
-static QueueHandle_t cola_uart = NULL;
+#define BARRA_MIN_C       0
+#define BARRA_MAX_C       60
+
+#define COLOR_FONDO       0x000000
+#define COLOR_INICIO      0x0B2545
+#define COLOR_ERROR       0x5C0A0A
+#define COLOR_VERDE       0x2E9E44
+#define COLOR_ROJO        0xC62828
+#define COLOR_AZUL        0x1E63B5
+#define COLOR_AMBAR       0xE0A100
+#define COLOR_GRIS        0x5A5A5A
+
+typedef enum { PANT_NINGUNA = -1, PANT_INICIO, PANT_DUCHA, PANT_ERROR } pant_t;
+
+typedef enum {
+    BTN_SUBIR,
+    BTN_BAJAR,
+    BTN_APLICAR,
+    BTN_DETENER,
+    BTN_INICIAR,
+    BTN_RESET
+} boton_t;
+
+enum { LED_NIVEL_BAJO, LED_AGUA_LISTA, LED_CALENTANDO, LED_FILTRO, NUM_LEDS };
+
+static bool lista = false;
 static esp_pm_lock_handle_t sin_light_sleep = NULL;
 static bool lock_tomado = false;
-static bool lista = false;
+static bool encendida = true;
+static volatile bool toque_dormida = false;
 
-// Compartido entre la tarea de recepción y fsm_task
+// Compartido entre la tarea de LVGL (botones) y fsm_task
 static portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
 static int64_t t_actividad_us = 0;
 static float t_obj_actual = TEMP_OBJETIVO_DEFECTO;
@@ -89,15 +72,21 @@ static bool editando = false;
 static float t_editada = TEMP_OBJETIVO_DEFECTO;
 static int64_t t_edicion_us = 0;
 
-// Último valor enviado de cada objeto (-1 = sin enviar)
-static int ult_form, ult_msg, ult_termo, ult_obj;
-static int ult_led[5];
-static int64_t t_reenvio_us = 0;
+// Objetos de LVGL. Solo se tocan con lvgl_port_lock() tomado
+static lv_obj_t *scr[3];
+static lv_obj_t *lbl_mensaje, *lbl_temp, *barra_temp, *lbl_objetivo, *led_pendiente;
+static lv_obj_t *btn_aplicar, *lbl_causa;
+static lv_obj_t *led[NUM_LEDS];
 
-static void olvidar_enviados(void)
+// Último valor mostrado de cada cosa (-1 = sin mostrar)
+static pant_t ult_pant = PANT_NINGUNA;
+static int ult_msg, ult_temp, ult_obj, ult_pend, ult_err;
+static int ult_led[NUM_LEDS];
+
+static void olvidar_mostrados(void)
 {
-    ult_form = ult_msg = ult_termo = ult_obj = -1;
-    for (int i = 0; i < 5; i++) ult_led[i] = -1;
+    ult_msg = ult_temp = ult_obj = ult_pend = ult_err = -1;
+    for (int i = 0; i < NUM_LEDS; i++) ult_led[i] = -1;
 }
 
 static void marcar_actividad(void)
@@ -106,21 +95,6 @@ static void marcar_actividad(void)
     portENTER_CRITICAL(&mux);
     t_actividad_us = ahora;
     portEXIT_CRITICAL(&mux);
-}
-
-static void escribir_obj(uint8_t tipo, uint8_t indice, uint16_t valor)
-{
-    uint8_t m[6] = { GENIE_WRITE_OBJ, tipo, indice, valor >> 8, valor & 0xFF, 0 };
-    for (int i = 0; i < 5; i++) m[5] ^= m[i];
-    // Con buffer de TX solo copia los bytes y vuelve: no espera al ACK
-    uart_write_bytes(UART_PANTALLA, m, sizeof(m));
-}
-
-static void enviar_si_cambia(int *ultimo, int valor, uint8_t tipo, uint8_t indice)
-{
-    if (*ultimo == valor) return;
-    *ultimo = valor;
-    escribir_obj(tipo, indice, (uint16_t)valor);
 }
 
 static void enviar_comando(cmd_tipo_t tipo, float valor)
@@ -136,21 +110,15 @@ static float limitar(float t)
     return t;
 }
 
-static void procesar_evento(const uint8_t *m)
+// Se ejecuta en la tarea de LVGL al soltar un botón
+static void al_pulsar(lv_event_t *ev)
 {
-    static int ultimo_boton = -1;
-    static int64_t t_ultimo_us = 0;
-
-    if (m[1] != OBJ_WINBUTTON) return;
-
-    int boton = m[2];
+    boton_t boton = (boton_t)(intptr_t)lv_event_get_user_data(ev);
     int64_t ahora = esp_timer_get_time();
-    if (boton == ultimo_boton && ahora - t_ultimo_us < T_REBOTE_US) return;
-    ultimo_boton = boton;
-    t_ultimo_us = ahora;
-
     bool aplicar = false;
     float t_nueva = 0.0f;
+
+    marcar_actividad();
 
     portENTER_CRITICAL(&mux);
     float base = editando ? t_editada : t_obj_actual;
@@ -182,47 +150,125 @@ static void procesar_evento(const uint8_t *m)
     }
 }
 
-static void recepcion_task(void *arg)
+// ---------------------------------------------------------------------------
+// Construcción de las pantallas
+// ---------------------------------------------------------------------------
+
+static lv_obj_t *nueva_pantalla(uint32_t color)
 {
-    uint8_t m[6];
-    int n = 0;
-    uart_event_t ev;
-    uint8_t buf[64];
-
-    for (;;) {
-        if (xQueueReceive(cola_uart, &ev, portMAX_DELAY) != pdTRUE) continue;
-        marcar_actividad();
-
-        if (ev.type == UART_FIFO_OVF || ev.type == UART_BUFFER_FULL) {
-            uart_flush_input(UART_PANTALLA);
-            xQueueReset(cola_uart);
-            n = 0;
-            continue;
-        }
-        if (ev.type != UART_DATA) {
-            n = 0;
-            continue;
-        }
-
-        int len;
-        while ((len = uart_read_bytes(UART_PANTALLA, buf, sizeof(buf), 0)) > 0) {
-            for (int i = 0; i < len; i++) {
-                // Lo que no empieza por 0x07 (ACK 0x06, NAK 0x15...) se ignora
-                if (n == 0 && buf[i] != GENIE_REPORT_EVENT) continue;
-                m[n++] = buf[i];
-                if (n < 6) continue;
-                n = 0;
-
-                uint8_t cs = 0;
-                for (int j = 0; j < 5; j++) cs ^= m[j];
-                if (cs == m[5]) procesar_evento(m);
-                else ESP_LOGW(TAG, "Checksum incorrecto");
-            }
-        }
-    }
+    lv_obj_t *s = lv_obj_create(NULL);
+    lv_obj_set_style_bg_color(s, lv_color_hex(color), 0);
+    lv_obj_set_style_text_color(s, lv_color_white(), 0);
+    lv_obj_remove_flag(s, LV_OBJ_FLAG_SCROLLABLE);
+    return s;
 }
 
-// Mientras se usa la pantalla no se deja entrar en light sleep: la UART no recibe dormida
+static lv_obj_t *etiqueta(lv_obj_t *padre, const char *txt, const lv_font_t *fuente, lv_coord_t y)
+{
+    lv_obj_t *l = lv_label_create(padre);
+    lv_label_set_text(l, txt);
+    lv_obj_set_style_text_font(l, fuente, 0);
+    lv_obj_align(l, LV_ALIGN_TOP_MID, 0, y);
+    return l;
+}
+
+static lv_obj_t *boton(lv_obj_t *padre, const char *txt, const lv_font_t *fuente, uint32_t color,
+                       lv_coord_t ancho, lv_coord_t alto, boton_t id)
+{
+    lv_obj_t *b = lv_button_create(padre);
+    lv_obj_set_size(b, ancho, alto);
+    lv_obj_set_style_bg_color(b, lv_color_hex(color), 0);
+    lv_obj_set_style_bg_color(b, lv_color_hex(COLOR_GRIS), LV_STATE_DISABLED);
+    lv_obj_add_event_cb(b, al_pulsar, LV_EVENT_CLICKED, (void *)(intptr_t)id);
+    lv_obj_t *l = lv_label_create(b);
+    lv_label_set_text(l, txt);
+    lv_obj_set_style_text_font(l, fuente, 0);
+    lv_obj_center(l);
+    return b;
+}
+
+static void crear_inicio(void)
+{
+    lv_obj_t *s = scr[PANT_INICIO] = nueva_pantalla(COLOR_INICIO);
+    etiqueta(s, "S-PockShower", &lv_font_montserrat_28, 70);
+    etiqueta(s, "Ducha portable", &lv_font_montserrat_20, 115);
+    lv_obj_t *b = boton(s, "Iniciar ducha", &lv_font_montserrat_28, COLOR_VERDE, 260, 100, BTN_INICIAR);
+    lv_obj_align(b, LV_ALIGN_CENTER, 0, 30);
+    etiqueta(s, "Pulsa para empezar", &lv_font_montserrat_14, 380);
+}
+
+static void crear_ducha(void)
+{
+    lv_obj_t *s = scr[PANT_DUCHA] = nueva_pantalla(COLOR_FONDO);
+
+    lbl_mensaje = etiqueta(s, "", &lv_font_montserrat_28, 8);
+
+    etiqueta(s, "Temperatura actual", &lv_font_montserrat_20, 55);
+    lbl_temp = etiqueta(s, "--.-", &lv_font_montserrat_48, 80);
+    barra_temp = lv_bar_create(s);
+    lv_obj_set_size(barra_temp, 280, 16);
+    lv_obj_align(barra_temp, LV_ALIGN_TOP_MID, 0, 140);
+    lv_bar_set_range(barra_temp, BARRA_MIN_C, BARRA_MAX_C);
+    lv_obj_set_style_bg_color(barra_temp, lv_color_hex(COLOR_ROJO), LV_PART_INDICATOR);
+
+    static const char *nombres[NUM_LEDS] = { "Nivel bajo", "Agua lista", "Calentando", "Filtro" };
+    static const uint32_t colores[NUM_LEDS] = { COLOR_AZUL, COLOR_VERDE, COLOR_AMBAR, COLOR_ROJO };
+    for (int i = 0; i < NUM_LEDS; i++) {
+        lv_coord_t x = (lv_coord_t)(-120 + i * 80);
+        led[i] = lv_led_create(s);
+        lv_obj_set_size(led[i], 22, 22);
+        lv_led_set_color(led[i], lv_color_hex(colores[i]));
+        lv_led_off(led[i]);
+        lv_obj_align(led[i], LV_ALIGN_TOP_MID, x, 172);
+        lv_obj_t *l = etiqueta(s, nombres[i], &lv_font_montserrat_14, 200);
+        lv_obj_align(l, LV_ALIGN_TOP_MID, x, 200);
+    }
+
+    etiqueta(s, "Ajustar temperatura", &lv_font_montserrat_20, 235);
+    lv_obj_t *b = boton(s, "-", &lv_font_montserrat_48, COLOR_AZUL, 70, 70, BTN_BAJAR);
+    lv_obj_align(b, LV_ALIGN_TOP_LEFT, 10, 265);
+    b = boton(s, "+", &lv_font_montserrat_48, COLOR_AZUL, 70, 70, BTN_SUBIR);
+    lv_obj_align(b, LV_ALIGN_TOP_RIGHT, -10, 265);
+    lbl_objetivo = etiqueta(s, "--.-", &lv_font_montserrat_48, 275);
+
+    btn_aplicar = boton(s, "Aplicar", &lv_font_montserrat_28, COLOR_VERDE, 220, 56, BTN_APLICAR);
+    lv_obj_align(btn_aplicar, LV_ALIGN_TOP_MID, -15, 348);
+    // LED pequeño junto a Aplicar: encendido mientras hay un cambio sin aplicar
+    led_pendiente = lv_led_create(s);
+    lv_obj_set_size(led_pendiente, 14, 14);
+    lv_led_set_color(led_pendiente, lv_color_hex(COLOR_VERDE));
+    lv_led_off(led_pendiente);
+    lv_obj_align(led_pendiente, LV_ALIGN_TOP_MID, 115, 369);
+
+    b = boton(s, "Detener", &lv_font_montserrat_28, COLOR_ROJO, 300, 56, BTN_DETENER);
+    lv_obj_align(b, LV_ALIGN_TOP_MID, 0, 414);
+}
+
+static void crear_error(void)
+{
+    lv_obj_t *s = scr[PANT_ERROR] = nueva_pantalla(COLOR_ERROR);
+    etiqueta(s, "ERROR", &lv_font_montserrat_48, 60);
+    etiqueta(s, "Ducha bloqueada", &lv_font_montserrat_20, 125);
+    lbl_causa = etiqueta(s, "", &lv_font_montserrat_20, 175);
+    lv_obj_set_width(lbl_causa, 280);
+    lv_label_set_long_mode(lbl_causa, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_align(lbl_causa, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_t *b = boton(s, "Reiniciar", &lv_font_montserrat_28, COLOR_ROJO, 240, 80, BTN_RESET);
+    lv_obj_set_style_border_color(b, lv_color_white(), 0);
+    lv_obj_set_style_border_width(b, 2, 0);
+    lv_obj_align(b, LV_ALIGN_TOP_MID, 0, 300);
+}
+
+// ---------------------------------------------------------------------------
+// Encendido, apagado y light sleep
+// ---------------------------------------------------------------------------
+
+static void retroiluminacion(bool on)
+{
+    if (PIN_LCD_BL != GPIO_NUM_NC) gpio_set_level(PIN_LCD_BL, on ? LCD_BL_NIVEL_ON : !LCD_BL_NIVEL_ON);
+}
+
+// Mientras se usa la pantalla no se deja entrar en light sleep
 static void permitir_dormir(bool permitir)
 {
     if (sin_light_sleep == NULL || permitir != lock_tomado) return;
@@ -231,84 +277,230 @@ static void permitir_dormir(bool permitir)
     lock_tomado = !permitir;
 }
 
-static int form_de(estado_t e)
+// T_IRQ de la táctil baja al tocar. Solo se usa con la pantalla apagada:
+// encendida, la propia lectura de la táctil también lo baja
+static void IRAM_ATTR isr_toque(void *arg)
 {
-    if (e == EST_REPOSO) return FORM_INICIO;
-    if (e == EST_ERROR) return FORM_ERROR;
-    return FORM_DUCHA;
+    toque_dormida = true;
+    gpio_intr_disable(PIN_TACTIL_IRQ);
 }
 
-static int mensaje_de(estado_t e)
+static void apagar(void)
 {
-    switch (e) {
-    case EST_LLENADO:          return STR_LLENAR;
-    case EST_PRECALENTAMIENTO: return STR_CALENTANDO;
-    case EST_FILTRADO:         return STR_FILTRO;
-    default:                   return STR_OK;
-    }
+    if (!encendida) return;
+    encendida = false;
+    retroiluminacion(false);
+    lvgl_port_stop();
+    toque_dormida = false;
+    gpio_intr_enable(PIN_TACTIL_IRQ);
+    permitir_dormir(true);
 }
 
-// Al cambiar de pantalla se dibujan sus textos fijos y se reenvía todo lo demás
-static void cambiar_form(int form)
+static void encender(void)
 {
-    if (ult_form == form) return;
-    olvidar_enviados();
-    ult_form = form;
-    escribir_obj(OBJ_FORM, form, 0);
-    if (form == FORM_DUCHA) {
-        escribir_obj(OBJ_STRINGS, STR_ETQ_ACTUAL, 0);
-        escribir_obj(OBJ_STRINGS, STR_ETQ_AJUSTAR, 0);
-    } else if (form == FORM_INICIO) {
-        escribir_obj(OBJ_STRINGS, STR_TITULO, 0);
-        escribir_obj(OBJ_STRINGS, STR_SUBTITULO, 0);
-        escribir_obj(OBJ_STRINGS, STR_PISTA, 0);
-    } else {
-        escribir_obj(OBJ_STRINGS, STR_ERROR, 0);
-        escribir_obj(OBJ_STRINGS, STR_DETENIDA, 0);
+    toque_dormida = false;
+    if (encendida) return;
+    gpio_intr_disable(PIN_TACTIL_IRQ);
+    permitir_dormir(false);
+    lvgl_port_resume();
+    retroiluminacion(true);
+    encendida = true;
+    marcar_actividad();
+}
+
+// ---------------------------------------------------------------------------
+// Inicialización
+// ---------------------------------------------------------------------------
+
+static esp_err_t iniciar_hardware(esp_lcd_panel_io_handle_t *io, esp_lcd_panel_handle_t *panel,
+                                  esp_lcd_touch_handle_t *tactil)
+{
+    if (PIN_LCD_BL != GPIO_NUM_NC) {
+        gpio_config_t bl = { .pin_bit_mask = 1ULL << PIN_LCD_BL, .mode = GPIO_MODE_OUTPUT };
+        gpio_config(&bl);
+        retroiluminacion(false);
     }
+
+    // Bus compartido por la pantalla y la táctil. El SDO (MISO) de la pantalla no se conecta
+    spi_bus_config_t bus = {
+        .sclk_io_num = PIN_LCD_SCLK,
+        .mosi_io_num = PIN_LCD_MOSI,
+        .miso_io_num = PIN_TACTIL_MISO,
+        .quadwp_io_num = GPIO_NUM_NC,
+        .quadhd_io_num = GPIO_NUM_NC,
+        .max_transfer_sz = PIXELES_BUFFER * 3,
+    };
+    esp_err_t ret = spi_bus_initialize(PANTALLA_SPI_HOST, &bus, SPI_DMA_CH_AUTO);
+    if (ret != ESP_OK) return ret;
+
+    esp_lcd_panel_io_spi_config_t io_cfg = {
+        .cs_gpio_num = PIN_LCD_CS,
+        .dc_gpio_num = PIN_LCD_DC,
+        .spi_mode = 0,
+        .pclk_hz = PANTALLA_SPI_HZ,
+        .trans_queue_depth = 10,
+        .lcd_cmd_bits = 8,
+        .lcd_param_bits = 8,
+    };
+    ret = esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)PANTALLA_SPI_HOST, &io_cfg, io);
+    if (ret != ESP_OK) return ret;
+
+    // Por SPI el ILI9488 solo admite color de 18 bits: el driver convierte desde 16 bits
+    esp_lcd_panel_dev_config_t panel_cfg = {
+        .reset_gpio_num = PIN_LCD_RST,
+        .rgb_ele_order = LCD_RGB_ELEMENT_ORDER_BGR,
+        .bits_per_pixel = 18,
+    };
+    ret = esp_lcd_new_panel_ili9488(*io, &panel_cfg, PIXELES_BUFFER, panel);
+    if (ret != ESP_OK) return ret;
+    esp_lcd_panel_reset(*panel);
+    esp_lcd_panel_init(*panel);
+    esp_lcd_panel_invert_color(*panel, PANTALLA_INVERTIR_COLOR);
+    esp_lcd_panel_disp_on_off(*panel, true);
+
+    esp_lcd_panel_io_handle_t tp_io = NULL;
+    esp_lcd_panel_io_spi_config_t tp_io_cfg = ESP_LCD_TOUCH_IO_SPI_XPT2046_CONFIG(PIN_TACTIL_CS);
+    ret = esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)PANTALLA_SPI_HOST, &tp_io_cfg, &tp_io);
+    if (ret != ESP_OK) return ret;
+
+    esp_lcd_touch_config_t tp_cfg = {
+        .x_max = PANTALLA_ANCHO,
+        .y_max = PANTALLA_ALTO,
+        .rst_gpio_num = GPIO_NUM_NC,
+        .int_gpio_num = GPIO_NUM_NC,
+        .flags = {
+            .swap_xy = TACTIL_SWAP_XY,
+            .mirror_x = TACTIL_MIRROR_X,
+            .mirror_y = TACTIL_MIRROR_Y,
+        },
+    };
+    return esp_lcd_touch_new_spi_xpt2046(tp_io, &tp_cfg, tactil);
 }
 
 void pantalla_init(void)
 {
-    uart_config_t cfg = {
-        .baud_rate = PANTALLA_BAUDIOS,
-        .data_bits = UART_DATA_8_BITS,
-        .parity = UART_PARITY_DISABLE,
-        .stop_bits = UART_STOP_BITS_1,
-        .flow_ctrl = UART_HW_FLOWCTRL_DISABLE,
-        // REF_TICK no cambia con la frecuencia dinámica, así los baudios no varían
-        .source_clk = UART_SCLK_REF_TICK,
-    };
-    if (uart_driver_install(UART_PANTALLA, TAM_BUF_RX, TAM_BUF_TX, 10, &cola_uart, 0) != ESP_OK ||
-        uart_param_config(UART_PANTALLA, &cfg) != ESP_OK ||
-        uart_set_pin(UART_PANTALLA, PIN_PANTALLA_TX, PIN_PANTALLA_RX, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE) != ESP_OK) {
-        ESP_LOGE(TAG, "No se pudo configurar la UART");
+    esp_lcd_panel_io_handle_t io = NULL;
+    esp_lcd_panel_handle_t panel = NULL;
+    esp_lcd_touch_handle_t tactil = NULL;
+
+    esp_err_t ret = iniciar_hardware(&io, &panel, &tactil);
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "No se pudo iniciar la pantalla (%s)", esp_err_to_name(ret));
         return;
     }
+
+    const lvgl_port_cfg_t lvgl_cfg = ESP_LVGL_PORT_INIT_CONFIG();
+    if (lvgl_port_init(&lvgl_cfg) != ESP_OK) {
+        ESP_LOGE(TAG, "No se pudo iniciar LVGL");
+        return;
+    }
+
+    const lvgl_port_display_cfg_t disp_cfg = {
+        .io_handle = io,
+        .panel_handle = panel,
+        .buffer_size = PIXELES_BUFFER,
+        .double_buffer = false,
+        .hres = PANTALLA_ANCHO,
+        .vres = PANTALLA_ALTO,
+        .color_format = LV_COLOR_FORMAT_RGB565,
+        .flags = {
+            .buff_dma = true,
+            // El driver del ILI9488 espera los colores sin intercambiar bytes
+            .swap_bytes = false,
+        },
+    };
+    lv_display_t *disp = lvgl_port_add_disp(&disp_cfg);
+    if (disp == NULL) {
+        ESP_LOGE(TAG, "No se pudo añadir la pantalla a LVGL");
+        return;
+    }
+    const lvgl_port_touch_cfg_t touch_cfg = { .disp = disp, .handle = tactil };
+    if (lvgl_port_add_touch(&touch_cfg) == NULL) ESP_LOGW(TAG, "Sin táctil");
+
+    if (lvgl_port_lock(0)) {
+        crear_inicio();
+        crear_ducha();
+        crear_error();
+        lvgl_port_unlock();
+    }
+
+    // Despertar con un toque cuando la pantalla está apagada
+    gpio_config_t irq = {
+        .pin_bit_mask = 1ULL << PIN_TACTIL_IRQ,
+        .mode = GPIO_MODE_INPUT,
+        .pull_up_en = GPIO_PULLUP_ENABLE,
+        .intr_type = GPIO_INTR_LOW_LEVEL,
+    };
+    gpio_config(&irq);
+    gpio_install_isr_service(0);
+    gpio_isr_handler_add(PIN_TACTIL_IRQ, isr_toque, NULL);
+    gpio_intr_disable(PIN_TACTIL_IRQ);
+    gpio_wakeup_enable(PIN_TACTIL_IRQ, GPIO_INTR_LOW_LEVEL);
+    esp_sleep_enable_gpio_wakeup();
 
 #ifdef CONFIG_PM_ENABLE
     esp_pm_lock_create(ESP_PM_NO_LIGHT_SLEEP, 0, "pantalla", &sin_light_sleep);
 #endif
-    // Dormido, un toque despierta al chip: la línea RX baja con el bit de start.
-    // Ese primer mensaje se pierde
-    gpio_wakeup_enable(PIN_PANTALLA_RX, GPIO_INTR_LOW_LEVEL);
-    esp_sleep_enable_gpio_wakeup();
-
-    olvidar_enviados();
-    marcar_actividad();
     permitir_dormir(false);
-
-    if (xTaskCreate(recepcion_task, "pantalla_rx", 4096, NULL, 4, NULL) != pdPASS) {
-        ESP_LOGE(TAG, "No se pudo crear la tarea de recepción");
-        return;
-    }
+    retroiluminacion(true);
+    olvidar_mostrados();
+    marcar_actividad();
     lista = true;
+}
+
+// ---------------------------------------------------------------------------
+// Actualización (desde fsm_task)
+// ---------------------------------------------------------------------------
+
+static pant_t pantalla_de(estado_t e)
+{
+    if (e == EST_REPOSO) return PANT_INICIO;
+    if (e == EST_ERROR) return PANT_ERROR;
+    return PANT_DUCHA;
+}
+
+static const char *mensaje_de(estado_t e, uint32_t *color)
+{
+    switch (e) {
+    case EST_LLENADO:          *color = COLOR_AZUL;  return "LLENAR DEPOSITO";
+    case EST_PRECALENTAMIENTO: *color = COLOR_AMBAR; return "CALENTANDO";
+    case EST_FILTRADO:         *color = COLOR_AZUL;  return "FILTRANDO";
+    default:                   *color = COLOR_VERDE; return "DUCHA LISTA";
+    }
+}
+
+static const char *causa_de(codigo_error_t err)
+{
+    switch (err) {
+    case ERR_TIMEOUT_LLENADO:   return "El deposito no se ha llenado a tiempo";
+    case ERR_TIMEOUT_PRECALENT: return "El agua no ha llegado a la temperatura";
+    case ERR_NIVEL_BAJO:        return "Falta agua en el deposito";
+    case ERR_SOBRETEMP:         return "Agua demasiado caliente";
+    case ERR_SENSOR_TEMP:       return "Fallo del sensor de temperatura";
+    case ERR_ACTUADORES:        return "Fallo de los reles";
+    default:                    return "";
+    }
+}
+
+// 38.5 -> "38.5°C". Sin float en printf, que LVGL no siempre lo soporta
+static void texto_temp(char *buf, size_t n, int decimas)
+{
+    int signo = decimas < 0;
+    if (signo) decimas = -decimas;
+    snprintf(buf, n, "%s%d.%d\xC2\xB0" "C", signo ? "-" : "", decimas / 10, decimas % 10);
+}
+
+static void poner_led(int i, bool on)
+{
+    if (ult_led[i] == on) return;
+    ult_led[i] = on;
+    if (on) lv_led_on(led[i]);
+    else lv_led_off(led[i]);
 }
 
 void pantalla_actualizar(estado_t e, const lecturas_t *l, float t_obj, codigo_error_t err,
                          bool calentando, bool filtro_saturado)
 {
-    (void)err;
     if (!lista) return;
 
     int64_t ahora = esp_timer_get_time();
@@ -320,36 +512,71 @@ void pantalla_actualizar(estado_t e, const lecturas_t *l, float t_obj, codigo_er
     int64_t t_act = t_actividad_us;
     portEXIT_CRITICAL(&mux);
 
-    permitir_dormir(e == EST_REPOSO && ahora - t_act > T_ACTIVA_US);
+    // La pantalla solo se apaga en REPOSO; un toque o un cambio de estado la enciende
+    if (toque_dormida || e != EST_REPOSO) encender();
+    else if (encendida && ahora - t_act > T_ACTIVA_US) apagar();
+    if (!encendida) return;
 
-    if (ahora - t_reenvio_us > T_REENVIO_US) {
-        t_reenvio_us = ahora;
-        olvidar_enviados();
+    if (!lvgl_port_lock(50)) return;
+
+    pant_t p = pantalla_de(e);
+    if (p != ult_pant) {
+        ult_pant = p;
+        olvidar_mostrados();
+        lv_screen_load(scr[p]);
     }
 
-    cambiar_form(form_de(e));
-    if (ult_form != FORM_DUCHA) return;
+    char buf[24];
+    if (p == PANT_ERROR) {
+        if (ult_err != (int)err) {
+            ult_err = err;
+            lv_label_set_text(lbl_causa, causa_de(err));
+        }
+    } else if (p == PANT_DUCHA) {
+        if (ult_msg != (int)e) {
+            uint32_t color;
+            ult_msg = e;
+            lv_label_set_text(lbl_mensaje, mensaje_de(e, &color));
+            lv_obj_set_style_text_color(lbl_mensaje, lv_color_hex(color), 0);
+        }
 
-    int termo = 0;
-    if (l->temp_valida) {
-        int t = (int)lroundf(l->temp_c);
-        if (t < TERMO_MIN_C) t = TERMO_MIN_C;
-        if (t > TERMO_MAX_C) t = TERMO_MAX_C;
-        termo = t - TERMO_MIN_C;
-    }
-    bool agua_lista = l->temp_valida && l->temp_c >= t_obj - HISTERESIS_C;
+        int temp = l->temp_valida ? (int)lroundf(l->temp_c * 10.0f) : INT32_MIN;
+        if (ult_temp != temp) {
+            ult_temp = temp;
+            if (l->temp_valida) {
+                texto_temp(buf, sizeof(buf), temp);
+                lv_label_set_text(lbl_temp, buf);
+                lv_bar_set_value(barra_temp, (int32_t)lroundf(l->temp_c), LV_ANIM_OFF);
+            } else {
+                lv_label_set_text(lbl_temp, "--.-");
+                lv_bar_set_value(barra_temp, BARRA_MIN_C, LV_ANIM_OFF);
+            }
+        }
 
-    int msg = mensaje_de(e);
-    if (ult_msg != msg) {
-        ult_msg = msg;
-        escribir_obj(OBJ_STRINGS, msg, 0);
+        int obj = (int)lroundf(t_mostrar * 10.0f);
+        if (ult_obj != obj) {
+            ult_obj = obj;
+            texto_temp(buf, sizeof(buf), obj);
+            lv_label_set_text(lbl_objetivo, buf);
+        }
+
+        if (ult_pend != pendiente) {
+            ult_pend = pendiente;
+            if (pendiente) {
+                lv_led_on(led_pendiente);
+                lv_obj_remove_state(btn_aplicar, LV_STATE_DISABLED);
+            } else {
+                lv_led_off(led_pendiente);
+                lv_obj_add_state(btn_aplicar, LV_STATE_DISABLED);
+            }
+        }
+
+        bool agua_lista = l->temp_valida && l->temp_c >= t_obj - HISTERESIS_C;
+        poner_led(LED_NIVEL_BAJO, !l->nivel_ok);
+        poner_led(LED_AGUA_LISTA, agua_lista);
+        poner_led(LED_CALENTANDO, calentando);
+        poner_led(LED_FILTRO, filtro_saturado);
     }
-    enviar_si_cambia(&ult_termo, termo, OBJ_THERMOMETER, TERMOMETRO);
-    // 3 dígitos con 1 decimal: 38.5 °C se envía como 385
-    enviar_si_cambia(&ult_obj, (int)lroundf(t_mostrar * 10.0f), OBJ_LEDDIGITS, DIG_OBJETIVO);
-    enviar_si_cambia(&ult_led[LED_NIVEL_BAJO], !l->nivel_ok, OBJ_USERLED, LED_NIVEL_BAJO);
-    enviar_si_cambia(&ult_led[LED_AGUA_LISTA], agua_lista, OBJ_USERLED, LED_AGUA_LISTA);
-    enviar_si_cambia(&ult_led[LED_CALENTANDO], calentando, OBJ_USERLED, LED_CALENTANDO);
-    enviar_si_cambia(&ult_led[LED_FILTRO], filtro_saturado, OBJ_USERLED, LED_FILTRO);
-    enviar_si_cambia(&ult_led[LED_PENDIENTE], pendiente, OBJ_USERLED, LED_PENDIENTE);
+
+    lvgl_port_unlock();
 }
