@@ -158,8 +158,6 @@ Las pantallas se dibujan desde el ESP32 con LVGL ([pantalla.c](main/pantalla.c))
 
 Librerías: `atanisoft/esp_lcd_ili9488` (pantalla), `atanisoft/esp_lcd_touch_xpt2046` (táctil) y `espressif/esp_lvgl_port` con LVGL 9.2. En REPOSO, tras un minuto sin tocarla, la pantalla se apaga y deja dormir al chip; un toque (T_IRQ) la vuelve a encender.
 
-El diseño y la librería de la pantalla 4D anterior (averiada) siguen en [utils](utils) como referencia.
-
 ### Tareas de FreeRTOS
 
 | Tarea | Prioridad | Cuándo existe | Qué hace |
