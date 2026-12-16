@@ -28,6 +28,7 @@ static int64_t t_entrada_ms = 0;
 static float t_obj = TEMP_OBJETIVO_DEFECTO;
 static volatile int cadencia_ms = CADENCIA_DEFECTO_MS;
 static bool calentador_on = false;
+static int64_t t_temp_ok_ms = 0;
 static bool filtro_saturado = false;
 // Última medida de turbidez: solo se mide al final de FILTRADO y se publica hasta la siguiente
 static float turbidez_v = 0.0f;
@@ -132,6 +133,14 @@ static void control_calentador(const lecturas_t *l, bool histeresis)
     else if (l->temp_c >= t_obj) calentador_on = false;
 }
 
+// Al salir de REPOSO el sensor tarda en volver a medir: se da un margen antes del error
+static bool temp_perdida(const lecturas_t *l)
+{
+    bool calentando = estado == EST_PRECALENTAMIENTO || estado == EST_DUCHA;
+    if (l->temp_valida || !calentando) t_temp_ok_ms = ahora_ms();
+    return ahora_ms() - t_temp_ok_ms > TEMP_GRACIA_MS;
+}
+
 static void ejecutar_estado(const lecturas_t *l)
 {
     switch (estado) {
@@ -178,36 +187,13 @@ static void ejecutar_estado(const lecturas_t *l)
 
 static void aplicar_actuadores(void)
 {
-    switch (estado) {
-    case EST_LLENADO:
-        // Llenado a mano: la bomba está dentro del depósito y no puede ir en seco
-        actuadores_bomba(false);
-        actuadores_valvula_ducha(false);
-        actuadores_calentador(false);
-        break;
-    case EST_PRECALENTAMIENTO:
-        actuadores_bomba(false);
-        actuadores_valvula_ducha(false);
-        actuadores_calentador(calentador_on);
-        break;
-    case EST_DUCHA:
-        // La válvula tarda en abrir: la bomba espera para no empujar contra ella
-        actuadores_valvula_ducha(true);
-        actuadores_bomba(en_estado_ms() >= VALVULA_T_APERTURA_MS);
-        actuadores_bomba_bandeja(true);
-        actuadores_calentador(calentador_on);
-        break;
-    case EST_FILTRADO:
-        // La bandeja se sigue vaciando al depósito 2 hasta medir la turbidez
-        actuadores_bomba(false);
-        actuadores_valvula_ducha(false);
-        actuadores_calentador(false);
-        actuadores_bomba_bandeja(true);
-        break;
-    default:
-        actuadores_todo_off();
-        break;
-    }
+    bool ducha = estado == EST_DUCHA;
+    bool calentar = (estado == EST_PRECALENTAMIENTO || ducha) && calentador_on;
+    actuadores_valvula_ducha(ducha);
+    // La válvula tarda en abrir: la bomba espera para no empujar contra ella
+    actuadores_bomba(ducha && en_estado_ms() >= VALVULA_T_APERTURA_MS);
+    actuadores_bomba_bandeja(ducha || estado == EST_FILTRADO);
+    actuadores_calentador(calentar);
 }
 
 static void guardar_instantanea(const lecturas_t *l)
@@ -225,8 +211,8 @@ static void guardar_instantanea(const lecturas_t *l)
 static void fsm_task(void *arg)
 {
     // Si esta tarea se cuelga, el watchdog reinicia el chip (CONFIG_ESP_TASK_WDT_PANIC).
-    // Los relés del MCP23017 (con PLACA_DEVKIT también la bomba) mantienen su estado
-    // hasta que actuadores_init() los vuelve a escribir al arrancar.
+    // Los relés del MCP23017 mantienen su estado hasta que actuadores_init() los vuelve
+    // a escribir al arrancar.
     ESP_ERROR_CHECK_WITHOUT_ABORT(esp_task_wdt_add(NULL));
 
     for (;;) {
@@ -238,11 +224,12 @@ static void fsm_task(void *arg)
         while (xQueueReceive(cola_cmd, &c, 0) == pdTRUE) procesar_comando(&c, &l);
 
         codigo_error_t e = seguridad_evaluar(&l, estado);
+        if (e == ERR_NINGUNO && temp_perdida(&l)) e = ERR_SENSOR_TEMP;
         if (e != ERR_NINGUNO && estado != EST_ERROR) ir_a(EST_ERROR, e);
 
         ejecutar_estado(&l);
         aplicar_actuadores();
-        sensor_turbidez_encender(estado == EST_FILTRADO);
+        actuadores_refrescar();
         if (!actuadores_ok() && estado != EST_ERROR) ir_a(EST_ERROR, ERR_ACTUADORES);
 
         pantalla_actualizar(estado, &l, t_obj, error_actual, calentador_on, filtro_saturado);
@@ -251,6 +238,7 @@ static void fsm_task(void *arg)
         guardar_instantanea(&l);
         if (estado != anterior) avisar_telemetria();
         energia_modo_reposo(estado == EST_REPOSO);
+        sensor_temp_modo_reposo(estado == EST_REPOSO);
         esp_task_wdt_reset();
 
         // Mientras pita se mantiene el periodo rápido para que los pulsos duren lo que deben
