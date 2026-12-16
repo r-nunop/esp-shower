@@ -1,15 +1,7 @@
 #pragma once
 #include "driver/gpio.h"
 
-// 1 = ESP32 DevKit + extensión (la bomba va en un relé de la extensión).
-// 0 = Eduponics Mini (la bomba va en su relé de IO23)
-#define PLACA_DEVKIT          1
-
-// Eduponics Mini
-#define PIN_RELE_BOMBA        GPIO_NUM_23   // solo con PLACA_DEVKIT 0: choca con PIN_LCD_MOSI
-#define BOMBA_NIVEL_ON        1
 #define PIN_NIVEL             GPIO_NUM_21
-#define PIN_LED               GPIO_NUM_14
 
 // Pantalla TFT de 3,5" 320x480 por SPI: controlador ILI9488 y táctil resistiva XPT2046.
 // Comparten SCK, MOSI y MISO; cada una tiene su CS. El SDO (MISO) de la pantalla no se conecta.
@@ -38,8 +30,8 @@
 // Placa de extensión
 #define PIN_I2C_SDA           GPIO_NUM_32
 #define PIN_I2C_SCL           GPIO_NUM_33
-#define MCP_RELE_BOMBA        0     // relé 1 (GPA0), bomba del depósito con PLACA_DEVKIT
-#define MCP_RELE_CALENTADOR   1     // relé 2 (GPA1), activa el módulo de 30 A
+#define MCP_RELE_BOMBA        0     // relé 1 (GPA0), bomba del depósito
+#define MCP_RELE_CALENTADOR   1     // relé 2 (GPA1), activa el módulo de relé de 10 A (SRD-12VDC-SL-C)
 // Bomba de la bandeja al depósito 2, relé 3 (GPA2). 0 si la bandeja vacía por gravedad
 #define USAR_BOMBA_BANDEJA    0
 #define MCP_RELE_BANDEJA      2
@@ -51,8 +43,6 @@
 #define VALVULA_T_APERTURA_MS 8000
 // Sin comprobar: probarlo con la placa antes de conectar el calentador
 #define RELE_EXT_NIVEL_ON     1
-// Sin comprobar: STEMinds enciende los MOSFET de los sensores con nivel alto
-#define MOSFET_NIVEL_ON       1
 
 #define PIN_ONEWIRE    GPIO_NUM_19
 #define NIVEL_VALOR_CON_AGUA  1
@@ -64,9 +54,10 @@
 #define TEMP_MAX_C            45.0f
 #define TEMP_SEGURIDAD_C      55.0f
 #define HISTERESIS_C          1.0f
+// Tiempo seguido sin lectura válida al calentar antes de dar error del sensor
+#define TEMP_GRACIA_MS        5000
 
-#define TURBIDEZ_CANAL_ADS    0     // AIN0
-#define TURBIDEZ_DIVISOR      1.0f  // sin divisor: el ADS mide a ±6,144 V
+#define TURBIDEZ_CANAL_ADS    0     // AIN0, sin divisor: el ADS mide a ±6,144 V
 // Voltios del sensor, del datasheet. Hay que calibrarlo con el sensor real: con agua limpia da más tensión
 #define TURBIDEZ_V_LIMPIA     4.2f
 #define TURBIDEZ_V_TURBIA     2.5f

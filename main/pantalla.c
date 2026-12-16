@@ -17,10 +17,6 @@
 #include "esp_timer.h"
 #include "esp_log.h"
 
-#if !PLACA_DEVKIT
-#error "Los pines de la pantalla SPI son para el DevKit: con la Eduponics IO23 es el relé de la bomba"
-#endif
-
 static const char *TAG = "PANTALLA";
 
 // Líneas que dibuja LVGL de cada vez. El ESP32 no tiene PSRAM: no cabe la pantalla entera
@@ -150,9 +146,7 @@ static void al_pulsar(lv_event_t *ev)
     }
 }
 
-// ---------------------------------------------------------------------------
 // Construcción de las pantallas
-// ---------------------------------------------------------------------------
 
 static lv_obj_t *nueva_pantalla(uint32_t color)
 {
@@ -259,9 +253,7 @@ static void crear_error(void)
     lv_obj_align(b, LV_ALIGN_TOP_MID, 0, 300);
 }
 
-// ---------------------------------------------------------------------------
 // Encendido, apagado y light sleep
-// ---------------------------------------------------------------------------
 
 static void retroiluminacion(bool on)
 {
@@ -308,9 +300,7 @@ static void encender(void)
     marcar_actividad();
 }
 
-// ---------------------------------------------------------------------------
 // Inicialización
-// ---------------------------------------------------------------------------
 
 static esp_err_t iniciar_hardware(esp_lcd_panel_io_handle_t *io, esp_lcd_panel_handle_t *panel,
                                   esp_lcd_touch_handle_t *tactil)
@@ -448,9 +438,7 @@ void pantalla_init(void)
     lista = true;
 }
 
-// ---------------------------------------------------------------------------
 // Actualización (desde fsm_task)
-// ---------------------------------------------------------------------------
 
 static pant_t pantalla_de(estado_t e)
 {
@@ -482,12 +470,10 @@ static const char *causa_de(codigo_error_t err)
     }
 }
 
-// 38.5 -> "38.5°C". Sin float en printf, que LVGL no siempre lo soporta
+// 385 -> "38.5°C"
 static void texto_temp(char *buf, size_t n, int decimas)
 {
-    int signo = decimas < 0;
-    if (signo) decimas = -decimas;
-    snprintf(buf, n, "%s%d.%d\xC2\xB0" "C", signo ? "-" : "", decimas / 10, decimas % 10);
+    snprintf(buf, n, "%.1f\xC2\xB0" "C", decimas / 10.0f);
 }
 
 static void poner_led(int i, bool on)

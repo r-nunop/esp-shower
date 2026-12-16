@@ -44,22 +44,22 @@ Desde cualquier estado se pasa a ERROR si salta una condición de seguridad ([se
 | 2 | `ERR_TIMEOUT_PRECALENT` | No llegó a la temperatura objetivo en 25 min. |
 | 3 | `ERR_NIVEL_BAJO` | Falta agua durante el precalentamiento. |
 | 4 | `ERR_SOBRETEMP` | La temperatura llegó a 55 °C. |
-| 5 | `ERR_SENSOR_TEMP` | No hay lectura de temperatura mientras se calienta. |
+| 5 | `ERR_SENSOR_TEMP` | Más de 5 s seguidos sin lectura de temperatura mientras se calienta. |
 | 6 | `ERR_ACTUADORES` | No responde la placa de extensión. |
 
 ## Hardware
 
-La placa original, la STEMinds Eduponics Mini, se averió (regulador de 3,3 V en cortocircuito). El montaje actual usa un **ESP32 DevKit** conectado por cables a la placa de extensión de STEMinds. Con `PLACA_DEVKIT 0` en [config.h](main/config.h) el código vuelve a la Eduponics (bomba en su relé de IO23).
+La placa original, la STEMinds Eduponics Mini, se averió (regulador de 3,3 V en cortocircuito). El montaje actual usa un **ESP32 DevKit** conectado por cables a la placa de extensión de STEMinds.
 
 ### Componentes
 
 - **ESP32 DevKit** (ESP32-WROOM-32D, USB por CP2102).
 - **Placa de extensión STEMinds**, conectada al DevKit por su conector J5:
-  - **MCP23017** (0x27, en algunos lotes 0x20): relés de 12 V en GPA0–GPA3, buzzer en GPA4, salida del relé de la válvula en GPA5 y MOSFET de los sensores analógicos en GPB0–GPB3.
+  - **MCP23017** (0x27, en algunos lotes 0x20): relés de 12 V en GPA0–GPA3, buzzer en GPA4, salida del relé de la válvula en GPA5. En la V1.0 los pines GPB0–GPB7 no están conectados, así que los sensores analógicos van siempre alimentados.
   - **ADS1115** (0x48): 4 entradas analógicas de 16 bits.
 - **Bomba** de 12 V sumergible, en el relé 1. No puede funcionar en seco.
 - **Válvula motorizada** de 12 V, conmutada por un relé Gravity DFR0017 en GPA5.
-- **Calentador** de inmersión de 12 V y 120 W (unos 10 A). Lo conmuta un relé de 30 A con un termostato de seguridad en serie con su bobina; la bobina la activa el relé 2 de la extensión. Los relés de la extensión no aguantan 10 A.
+- **Calentador** de inmersión de 12 V y 120 W (unos 10 A). Lo conmuta un módulo de relé de 10 A con bobina de 12 V (SRD-12VDC-SL-C, 10 A a 30 V DC), activado por el relé 2 de la extensión (GPA1). Los relés de la extensión no aguantan 10 A.
 - **Sensor de nivel** DFRobot SEN0204, sin contacto.
 - **Sensor de turbidez** DFRobot SEN0189. Da hasta unos 4,5 V y va al ADS1115 sin divisor (rango de ±6,144 V).
 - **Sensor de temperatura** DS18B20 (OneWire).
@@ -68,10 +68,10 @@ La placa original, la STEMinds Eduponics Mini, se averió (regulador de 3,3 V en
 
 ### Alimentación
 
-- **Adaptador de 12 V**: al pin DC_12V del conector J5 de la extensión. Lo usan los relés, la bomba, la válvula y la bobina del relé de 30 A.
+- **Adaptador de 12 V**: al pin DC_12V del conector J5 de la extensión. Lo usan los relés, la bomba, la válvula y la bobina del módulo de relé de 10 A.
 - **5 V**: del USB del DevKit (cargador de 5 V y 2 A), por su pin 5V al pin VCC5V de J5. Alimenta la extensión y los sensores de 5 V.
 - **3,3 V**: del regulador del DevKit, al pin +3V3 de J5 y a la pantalla.
-- **Fuente independiente de 12 V y 15 A**: solo el calentador, con un fusible de 15 A.
+- **Fuente independiente de 12 V y 15 A**: solo el calentador, protegido por el fusible de su clavija de mechero.
 
 Todas las masas van unidas.
 
@@ -84,12 +84,12 @@ flowchart LR
     F1["Adaptador 12 V"] --> EXT
     USB["Cargador USB 5 V"] --> DEV["ESP32 DevKit"]
     DEV -- "5V, 3V3, GND, I2C IO32/IO33 (J5)" --> EXT["Placa de extensión: MCP23017 + ADS1115"]
-    F2["Fuente 12 V / 15 A"] --> FUS["Fusible 15 A"] --> R30["Relé 30 A"] --> CAL["Calentador 120 W"]
+    F2["Fuente 12 V"] --> FUS["Clavija con fusible"] --> R10["Relé 10 A"] --> CAL["Calentador 120 W"]
     EXT -- "relé 1 (GPA0)" --> BOMBA["Bomba 12 V"]
-    EXT -- "relé 2 (GPA1)" --> R30
+    EXT -- "relé 2 (GPA1)" --> R10
     EXT -- "GPA5" --> RG["Relé Gravity"] --> VAL["Válvula motorizada"]
     EXT -- "GPA4" --> BUZ["Buzzer"]
-    EXT -- "MOSFET GPB0, AIN0" --> TURB["Sensor de turbidez SEN0189"]
+    EXT -- "AIN0" --> TURB["Sensor de turbidez SEN0189"]
     DEV -- "IO21 (divisor)" --> NIVEL["Sensor de nivel SEN0204"]
     DEV -- "OneWire IO19" --> TEMP["DS18B20"]
     DEV -- "SPI IO18/IO23/IO27" --> PANT["Pantalla ILI9488 + táctil XPT2046"]
@@ -106,16 +106,14 @@ Tal como están en [config.h](main/config.h):
 | DS18B20 | IO19 | Resistencia de 4,7 kΩ entre datos y 3,3 V. |
 | Pantalla (ILI9488) | IO18 SCK, IO23 SDI, IO5 CS, IO4 DC, IO22 RESET, IO25 LED | SPI a 20 MHz. El SDO de la pantalla no se conecta. |
 | Táctil (XPT2046) | IO18 T_CLK, IO23 T_DIN, IO27 T_DO, IO26 T_CS, IO13 T_IRQ | Mismo bus SPI que la pantalla, a 1 MHz. |
-| Bomba | MCP23017 GPA0 (relé 1) | Con `PLACA_DEVKIT 1`. |
-| Calentador | MCP23017 GPA1 (relé 2) | Activa la bobina del relé de 30 A. |
+| Bomba | MCP23017 GPA0 (relé 1) | |
+| Calentador | MCP23017 GPA1 (relé 2) | Activa la bobina del módulo de relé de 10 A (SRD-12VDC-SL-C). |
 | Bomba de la bandeja | MCP23017 GPA2 (relé 3) | Opcional, desactivada con `USAR_BOMBA_BANDEJA 0`: la bandeja vacía por gravedad. |
 | Buzzer | MCP23017 GPA4 | Conector J11. |
 | Válvula | MCP23017 GPA5 | Conector J11, al relé Gravity. |
-| MOSFET del sensor de turbidez | MCP23017 GPB0 | |
 | Sensor de turbidez | ADS1115 AIN0 | Puerto SOIL1. |
-| LED WS2812 | IO14 | Solo existe en la Eduponics. Con el DevKit no hay LED. |
 
-La polaridad de los relés de la extensión (`RELE_EXT_NIVEL_ON`) y la de los MOSFET están sin comprobar en la placa: hay que probarlas antes de conectar el calentador.
+La polaridad de los relés de la extensión (`RELE_EXT_NIVEL_ON`) está sin comprobar en la placa: hay que probarla antes de conectar el calentador.
 
 ### Esquema eléctrico
 
@@ -129,13 +127,13 @@ Pendiente de rehacer con el montaje actual. El diseño del anteproyecto, con la 
 |---|---|
 | [main.c](main/main.c) | Arranque: apaga los actuadores, inicia NVS, sensores, pantalla, máquina de estados, OTA y Wi-Fi. |
 | [maquina_estados.c](main/maquina_estados.c) | Máquina de estados, control del calentador y tarea de telemetría. |
-| [seguridad.c](main/seguridad.c) | Condiciones que llevan a ERROR: sobretemperatura, sensor caído y falta de nivel. |
-| [actuadores.c](main/actuadores.c) | Bombas, válvula y calentador (relés del MCP23017) y buzzer. |
+| [seguridad.c](main/seguridad.c) | Condiciones que llevan a ERROR: sobretemperatura y falta de nivel. El sensor caído lo detecta la máquina de estados. |
+| [actuadores.c](main/actuadores.c) | Bombas, válvula y calentador (relés del MCP23017) y buzzer. El puerto del MCP23017 se reescribe en cada vuelta de la máquina de estados: así se detecta una desconexión también en REPOSO, y si el chip vuelve tras un fallo se configura de nuevo y se recupera. |
 | [sensor_nivel.c](main/sensor_nivel.c) | Sensor de nivel con antirrebote. |
-| [sensor_turbidez.c](main/sensor_turbidez.c) | Turbidez por el ADS1115, con el MOSFET encendido solo durante FILTRADO. |
-| [sensor_temperatura.c](main/sensor_temperatura.c) | DS18B20. Una lectura por segundo fuera de REPOSO y una por minuto en REPOSO, soltando el bus entre medidas. |
+| [sensor_turbidez.c](main/sensor_turbidez.c) | Turbidez por el ADS1115. Se mide al final de FILTRADO. |
+| [sensor_temperatura.c](main/sensor_temperatura.c) | DS18B20. Una lectura cada 250 ms fuera de REPOSO y una por minuto en REPOSO, soltando el bus entre medidas. |
 | [pantalla.c](main/pantalla.c) | Pantalla táctil con LVGL: pantallas de inicio, ducha y error, botones y estado. |
-| [avisos.c](main/avisos.c) | Pitidos del buzzer y colores del LED WS2812 (este último solo en la Eduponics). |
+| [avisos.c](main/avisos.c) | Pitidos del buzzer. |
 | [bus_i2c.c](main/bus_i2c.c) | Bus I2C compartido por el MCP23017 y el ADS1115. |
 | [mcp23017.c](main/mcp23017.c) | Driver del MCP23017. |
 | [ads1115.c](main/ads1115.c) | Driver del ADS1115 en modo single-shot. |
@@ -203,7 +201,6 @@ Declarados en [idf_component.yml](main/idf_component.yml) y descargados por el g
 | Componente | Uso |
 |---|---|
 | `espressif/onewire_bus`, `espressif/ds18b20` | Sensor de temperatura. |
-| `espressif/led_strip` | LED WS2812 por el periférico RMT. |
 | `atanisoft/esp_lcd_ili9488` | Controlador ILI9488 de la pantalla (convierte el color a 18 bits, que es lo único que admite por SPI). |
 | `atanisoft/esp_lcd_touch_xpt2046` | Táctil resistiva XPT2046. |
 | `espressif/esp_lvgl_port` y `lvgl/lvgl` 9.2 | Dibujo de las pantallas, botones y lectura de la táctil. |
@@ -213,10 +210,10 @@ Declarados en [idf_component.yml](main/idf_component.yml) y descargados por el g
 | Driver | Qué hace |
 |---|---|
 | [bus_i2c.c](main/bus_i2c.c) | Crea un único bus I2C para el MCP23017 y el ADS1115. |
-| [mcp23017.c](main/mcp23017.c) | Busca el chip en 0x27 o 0x20 y escribe los puertos A (relés, buzzer y válvula) y B (MOSFET). Si falla, la máquina de estados pasa a ERROR y sigue intentando apagar los relés. |
+| [mcp23017.c](main/mcp23017.c) | Busca el chip en 0x27 o 0x20 y escribe el puerto A (relés, buzzer y válvula). Si falla, la máquina de estados pasa a ERROR y sigue reescribiendo el puerto en cada vuelta; cuando el chip vuelve a responder, se recupera. |
 | [ads1115.c](main/ads1115.c) | Lectura single-shot a ±6,144 V y 250 muestras/s, con un tiempo máximo de espera. |
 
-Los registros salen de los datasheets y la asignación de relés y MOSFET, del código de ejemplo de STEMinds (`micropython-eduponics`).
+Los registros salen de los datasheets y la asignación de relés, del código de ejemplo de STEMinds (`micropython-eduponics`).
 
 ## Compilar y flashear
 

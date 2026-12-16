@@ -15,14 +15,13 @@ La política tiene una condición: **la placa tiene que poder responder en todo 
 | Periodo de la máquina de estados | 1 s (ERROR: 100 ms), con despertar inmediato al llegar un comando | 100 ms |
 | Frecuencia dinámica de la CPU (40–160 MHz) | Sí | Sí |
 | Light sleep automático | Solo en REPOSO | No |
-| Sensor de turbidez alimentado | No | Solo en FILTRADO |
 
 - **Modem sleep:** la radio duerme entre las balizas del router y se mantiene la conexión con ThingsBoard.
 - **Telemetría más lenta en reposo:** cada envío enciende la radio. En REPOSO los datos casi no cambian, así que basta con uno por minuto. Los cambios de estado se envían al momento para que el panel no vaya con retraso.
 - **Máquina de estados a 1 s en reposo:** no hay nada que controlar. La espera se hace sobre la cola de comandos, así que una orden se atiende al momento y no al cabo de un segundo.
 - **Frecuencia dinámica y light sleep:** con la gestión de energía de ESP-IDF (`CONFIG_PM_ENABLE`), la CPU baja a 40 MHz cuando no tiene trabajo. En REPOSO, además, el chip entra solo en light sleep entre tareas. El light sleep se desactiva en las fases activas para no interferir con el control del calentador ni con los relés. Se puede quitar con `CONFIG_SHOWER_LIGHT_SLEEP` en menuconfig.
 - **OTA:** durante la descarga se bloquea el light sleep (`ESP_PM_NO_LIGHT_SLEEP`) para que no vaya más lenta.
-- **Sensor de turbidez:** su MOSFET solo se enciende durante FILTRADO, que es cuando se mide.
+- **Sensor de turbidez:** va siempre alimentado, porque en la placa de extensión V1.0 los MOSFET del puerto B no están conectados. Solo se mide al final de FILTRADO.
 
 ## Por qué no deep sleep ni "Wi-Fi solo al transmitir"
 
