@@ -8,7 +8,7 @@ El firmware corre en un ESP32 con ESP-IDF y FreeRTOS. Calienta el agua de un dep
 
 El agua va del depósito 1 (con el calentador, el sensor de temperatura y la bomba) a la válvula, de ahí a la bandeja de la ducha y, por gravedad, al depósito 2, donde está el sensor de turbidez. El depósito 1 se llena a mano.
 
-La lógica es una máquina de estados ([maquina_estados.c](main/maquina_estados.c)):
+La lógica es una máquina de estados ([maquina_estados.c](main/control/maquina_estados.c)):
 
 ```mermaid
 stateDiagram-v2
@@ -26,7 +26,7 @@ stateDiagram-v2
     ERROR --> REPOSO: reset
 ```
 
-Desde cualquier estado se pasa a ERROR si salta una condición de seguridad ([seguridad.c](main/seguridad.c)) o si falla la placa de extensión.
+Desde cualquier estado se pasa a ERROR si salta una condición de seguridad ([seguridad.c](main/control/seguridad.c)) o si falla la placa de extensión.
 
 | `estado` | Estado | Qué hace |
 |---|---|---|
@@ -123,32 +123,32 @@ Pendiente de rehacer con el montaje actual. El diseño del anteproyecto, con la 
 
 ### Módulos
 
-El código está en `main/`: los drivers en `main/drivers/`, los sensores en `main/sensores/`, la conectividad en `main/red/` y el resto en `main/`.
+El código está en `main/`: el control en `main/control/`, los actuadores y el buzzer en `main/actuadores/`, la pantalla en `main/pantalla/`, los drivers en `main/drivers/`, los sensores en `main/sensores/` y la conectividad en `main/red/`. En `main/` quedan el arranque, `config.h` y `tipos.h`.
 
 | Archivo | Qué hace |
 |---|---|
 | [main.c](main/main.c) | Arranque: apaga los actuadores, inicia NVS, sensores, pantalla, máquina de estados, OTA y Wi-Fi. |
-| [maquina_estados.c](main/maquina_estados.c) | Máquina de estados, control del calentador y tarea de telemetría. |
-| [seguridad.c](main/seguridad.c) | Condiciones que llevan a ERROR: sobretemperatura y falta de nivel. El sensor caído lo detecta la máquina de estados. |
-| [actuadores.c](main/actuadores.c) | Bombas, válvula y calentador (relés del MCP23017) y buzzer. El puerto del MCP23017 se reescribe en cada vuelta de la máquina de estados: así se detecta una desconexión también en REPOSO, y si el chip vuelve tras un fallo se configura de nuevo y se recupera. |
+| [maquina_estados.c](main/control/maquina_estados.c) | Máquina de estados, control del calentador y tarea de telemetría. |
+| [seguridad.c](main/control/seguridad.c) | Condiciones que llevan a ERROR: sobretemperatura y falta de nivel. El sensor caído lo detecta la máquina de estados. |
+| [actuadores.c](main/actuadores/actuadores.c) | Bombas, válvula y calentador (relés del MCP23017) y buzzer. El puerto del MCP23017 se reescribe en cada vuelta de la máquina de estados: así se detecta una desconexión también en REPOSO, y si el chip vuelve tras un fallo se configura de nuevo y se recupera. |
 | [sensor_nivel.c](main/sensores/sensor_nivel.c) | Sensor de nivel con antirrebote. |
 | [sensor_turbidez.c](main/sensores/sensor_turbidez.c) | Turbidez por el ADS1115. Se mide al final de FILTRADO. |
 | [sensor_temperatura.c](main/sensores/sensor_temperatura.c) | DS18B20. Una lectura cada 250 ms fuera de REPOSO y una por minuto en REPOSO, soltando el bus entre medidas. |
-| [pantalla.c](main/pantalla.c) | Pantalla táctil con LVGL: pantallas de inicio, ducha y error, botones y estado. |
-| [avisos.c](main/avisos.c) | Pitidos del buzzer. |
+| [pantalla.c](main/pantalla/pantalla.c) | Pantalla táctil con LVGL: pantallas de inicio, ducha y error, botones y estado. |
+| [avisos.c](main/actuadores/avisos.c) | Pitidos del buzzer. |
 | [bus_i2c.c](main/drivers/bus_i2c.c) | Bus I2C compartido por el MCP23017 y el ADS1115. |
 | [mcp23017.c](main/drivers/mcp23017.c) | Driver del MCP23017. |
 | [ads1115.c](main/drivers/ads1115.c) | Driver del ADS1115 en modo single-shot. |
 | [thingsboard.c](main/red/thingsboard.c) | Cliente MQTT: telemetría, RPC y atributos. |
 | [ota.c](main/red/ota.c) | Actualización OTA: comprobación, descarga, vuelta atrás y planificación diaria. |
-| [energia.c](main/energia.c) | Frecuencia dinámica y light sleep en REPOSO. |
+| [energia.c](main/control/energia.c) | Frecuencia dinámica y light sleep en REPOSO. |
 | [wifi_manager.c](main/red/wifi_manager.c) | Wi-Fi en modo estación, portal en modo AP para configurarla y SNTP. |
 
 Las constantes (pines, tiempos y umbrales) están en [config.h](main/config.h) y los tipos compartidos en [tipos.h](main/tipos.h).
 
 ### Pantalla
 
-Las pantallas se dibujan desde el ESP32 con LVGL ([pantalla.c](main/pantalla.c)). El ESP32 elige la pantalla según el estado:
+Las pantallas se dibujan desde el ESP32 con LVGL ([pantalla.c](main/pantalla/pantalla.c)). El ESP32 elige la pantalla según el estado:
 
 | Pantalla | Estados | Contenido |
 |---|---|---|
