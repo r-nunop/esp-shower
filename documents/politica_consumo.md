@@ -56,7 +56,7 @@ Pendiente de medir con la placa (issue #5).
 
 ## Pantalla
 
-La pantalla va por SPI y se dibuja con LVGL, que tiene una tarea y un temporizador propios. [pantalla.c](../main/pantalla.c) lo gestiona así:
+La pantalla va por SPI y se dibuja con LVGL, que tiene una tarea y un temporizador propios. [pantalla.c](../main/pantalla/pantalla.c) lo gestiona así:
 
 1. **Bloqueo del light sleep** (`ESP_PM_NO_LIGHT_SLEEP`) mientras la pantalla está encendida: fuera de REPOSO siempre, y en REPOSO durante el primer minuto tras el último toque.
 2. **Apagado en REPOSO**: pasado ese minuto se apaga la retroiluminación, se para LVGL (`lvgl_port_stop`) y se suelta el bloqueo.
