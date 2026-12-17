@@ -123,24 +123,26 @@ Pendiente de rehacer con el montaje actual. El diseño del anteproyecto, con la 
 
 ### Módulos
 
+El código está en `main/`: los drivers en `main/drivers/`, los sensores en `main/sensores/`, la conectividad en `main/red/` y el resto en `main/`.
+
 | Archivo | Qué hace |
 |---|---|
 | [main.c](main/main.c) | Arranque: apaga los actuadores, inicia NVS, sensores, pantalla, máquina de estados, OTA y Wi-Fi. |
 | [maquina_estados.c](main/maquina_estados.c) | Máquina de estados, control del calentador y tarea de telemetría. |
 | [seguridad.c](main/seguridad.c) | Condiciones que llevan a ERROR: sobretemperatura y falta de nivel. El sensor caído lo detecta la máquina de estados. |
 | [actuadores.c](main/actuadores.c) | Bombas, válvula y calentador (relés del MCP23017) y buzzer. El puerto del MCP23017 se reescribe en cada vuelta de la máquina de estados: así se detecta una desconexión también en REPOSO, y si el chip vuelve tras un fallo se configura de nuevo y se recupera. |
-| [sensor_nivel.c](main/sensor_nivel.c) | Sensor de nivel con antirrebote. |
-| [sensor_turbidez.c](main/sensor_turbidez.c) | Turbidez por el ADS1115. Se mide al final de FILTRADO. |
-| [sensor_temperatura.c](main/sensor_temperatura.c) | DS18B20. Una lectura cada 250 ms fuera de REPOSO y una por minuto en REPOSO, soltando el bus entre medidas. |
+| [sensor_nivel.c](main/sensores/sensor_nivel.c) | Sensor de nivel con antirrebote. |
+| [sensor_turbidez.c](main/sensores/sensor_turbidez.c) | Turbidez por el ADS1115. Se mide al final de FILTRADO. |
+| [sensor_temperatura.c](main/sensores/sensor_temperatura.c) | DS18B20. Una lectura cada 250 ms fuera de REPOSO y una por minuto en REPOSO, soltando el bus entre medidas. |
 | [pantalla.c](main/pantalla.c) | Pantalla táctil con LVGL: pantallas de inicio, ducha y error, botones y estado. |
 | [avisos.c](main/avisos.c) | Pitidos del buzzer. |
-| [bus_i2c.c](main/bus_i2c.c) | Bus I2C compartido por el MCP23017 y el ADS1115. |
-| [mcp23017.c](main/mcp23017.c) | Driver del MCP23017. |
-| [ads1115.c](main/ads1115.c) | Driver del ADS1115 en modo single-shot. |
-| [thingsboard.c](main/thingsboard.c) | Cliente MQTT: telemetría, RPC y atributos. |
-| [ota.c](main/ota.c) | Actualización OTA: comprobación, descarga, vuelta atrás y planificación diaria. |
+| [bus_i2c.c](main/drivers/bus_i2c.c) | Bus I2C compartido por el MCP23017 y el ADS1115. |
+| [mcp23017.c](main/drivers/mcp23017.c) | Driver del MCP23017. |
+| [ads1115.c](main/drivers/ads1115.c) | Driver del ADS1115 en modo single-shot. |
+| [thingsboard.c](main/red/thingsboard.c) | Cliente MQTT: telemetría, RPC y atributos. |
+| [ota.c](main/red/ota.c) | Actualización OTA: comprobación, descarga, vuelta atrás y planificación diaria. |
 | [energia.c](main/energia.c) | Frecuencia dinámica y light sleep en REPOSO. |
-| [wifi_manager.c](main/wifi_manager.c) | Wi-Fi en modo estación, portal en modo AP para configurarla y SNTP. |
+| [wifi_manager.c](main/red/wifi_manager.c) | Wi-Fi en modo estación, portal en modo AP para configurarla y SNTP. |
 
 Las constantes (pines, tiempos y umbrales) están en [config.h](main/config.h) y los tipos compartidos en [tipos.h](main/tipos.h).
 
@@ -207,9 +209,9 @@ Declarados en [idf_component.yml](main/idf_component.yml) y descargados por el g
 
 | Driver | Qué hace |
 |---|---|
-| [bus_i2c.c](main/bus_i2c.c) | Crea un único bus I2C para el MCP23017 y el ADS1115. |
-| [mcp23017.c](main/mcp23017.c) | Busca el chip en 0x27 o 0x20 y escribe el puerto A (relés, buzzer y válvula). Si falla, la máquina de estados pasa a ERROR y sigue reescribiendo el puerto en cada vuelta; cuando el chip vuelve a responder, se recupera. |
-| [ads1115.c](main/ads1115.c) | Lectura single-shot a ±6,144 V y 250 muestras/s, con un tiempo máximo de espera. |
+| [bus_i2c.c](main/drivers/bus_i2c.c) | Crea un único bus I2C para el MCP23017 y el ADS1115. |
+| [mcp23017.c](main/drivers/mcp23017.c) | Busca el chip en 0x27 o 0x20 y escribe el puerto A (relés, buzzer y válvula). Si falla, la máquina de estados pasa a ERROR y sigue reescribiendo el puerto en cada vuelta; cuando el chip vuelve a responder, se recupera. |
+| [ads1115.c](main/drivers/ads1115.c) | Lectura single-shot a ±6,144 V y 250 muestras/s, con un tiempo máximo de espera. |
 
 Los registros salen de los datasheets y la asignación de relés, del código de ejemplo de STEMinds (`micropython-eduponics`).
 

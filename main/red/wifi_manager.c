@@ -51,12 +51,12 @@ static bool read_wifi_credentials(char *ssid, size_t ssid_len, char *password, s
     return true;
 }
 
-static void save_wifi_credentials(const char *ssid, const char *password)
+static bool save_wifi_credentials(const char *ssid, const char *password)
 {
     FILE *f = fopen("/spiffs/wifi_config.txt", "w");
-    if (f == NULL) return;
-    fprintf(f, "%s\n%s\n", ssid, password);
-    fclose(f);
+    if (f == NULL) return false;
+    bool ok = fprintf(f, "%s\n%s\n", ssid, password) > 0;
+    return fclose(f) == 0 && ok;
 }
 
 static int hex_val(char c)
@@ -126,11 +126,14 @@ static esp_err_t guardar_post_handler(httpd_req_t *req)
         httpd_query_key_value(buf, "pwd", pwd_raw, sizeof(pwd_raw)) == ESP_OK) {
         url_decode(nuevo_ssid, sizeof(nuevo_ssid), ssid_raw);
         url_decode(nueva_pwd, sizeof(nueva_pwd), pwd_raw);
-        save_wifi_credentials(nuevo_ssid, nueva_pwd);
-        const char *resp = "<h1>Credenciales guardadas!</h1><p>Reiniciando...</p>";
-        httpd_resp_send(req, resp, HTTPD_RESP_USE_STRLEN);
-        vTaskDelay(pdMS_TO_TICKS(2000));
-        esp_restart();
+        if (save_wifi_credentials(nuevo_ssid, nueva_pwd)) {
+            const char *resp = "<h1>Credenciales guardadas!</h1><p>Reiniciando...</p>";
+            httpd_resp_send(req, resp, HTTPD_RESP_USE_STRLEN);
+            vTaskDelay(pdMS_TO_TICKS(2000));
+            esp_restart();
+        } else {
+            httpd_resp_send_500(req);
+        }
     } else {
         httpd_resp_send_500(req);
     }

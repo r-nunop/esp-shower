@@ -13,6 +13,8 @@ void sensor_turbidez_init(void)
 
 bool sensor_turbidez_leer(float *voltios, float *pct)
 {
+    // Por si la extensión no respondía al arrancar
+    if (!listo) sensor_turbidez_init();
     if (!listo) return false;
 
     // Media de varias muestras para filtrar el ruido.
