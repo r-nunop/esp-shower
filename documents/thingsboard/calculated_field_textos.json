@@ -1,0 +1,42 @@
+{
+  "type": "SCRIPT",
+  "name": "textos",
+  "debugSettings": {
+    "failuresEnabled": true,
+    "allEnabled": false,
+    "allEnabledUntil": 1797334887022
+  },
+  "configurationVersion": 0,
+  "configuration": {
+    "type": "SCRIPT",
+    "output": {
+      "type": "TIME_SERIES",
+      "strategy": {
+        "type": "IMMEDIATE",
+        "ttl": 0,
+        "saveTimeSeries": true,
+        "saveLatest": true,
+        "sendWsUpdate": true,
+        "processCfs": true
+      }
+    },
+    "arguments": {
+      "error": {
+        "refEntityKey": {
+          "key": "error",
+          "type": "TS_LATEST"
+        },
+        "defaultValue": "0"
+      },
+      "estado": {
+        "refEntityKey": {
+          "key": "estado",
+          "type": "TS_LATEST"
+        },
+        "defaultValue": "0"
+      }
+    },
+    "expression": "var e = \"?\";\nif (estado == 0) e = \"REPOSO\";\nif (estado == 1) e = \"LLENADO\";\nif (estado == 2) e = \"PRECALENTAMIENTO\";\nif (estado == 3) e = \"DUCHA\";\nif (estado == 4) e = \"FILTRADO\";\nif (estado == 5) e = \"ERROR\";\nvar r = \"?\";\nif (error == 0) r = \"Ninguno\";\nif (error == 1) r = \"Llenado demasiado lento\";\nif (error == 2) r = \"Precalentamiento demasiado lento\";\nif (error == 3) r = \"Sin agua\";\nif (error == 4) r = \"Sobretemperatura\";\nif (error == 5) r = \"Fallo del sensor de temperatura\";\nif (error == 6) r = \"Fallo de los reles o de la extension\";\nreturn { \"ts\": ctx.latestTs, \"values\": { \"estado_txt\": e, \"error_txt\": r } };"
+  },
+  "additionalInfo": null
+}

@@ -1,0 +1,96 @@
+{
+  "type": "ALARM",
+  "name": "Ducha en error",
+  "debugSettings": {
+    "failuresEnabled": true,
+    "allEnabled": false,
+    "allEnabledUntil": 1796212093796
+  },
+  "configurationVersion": 0,
+  "configuration": {
+    "type": "ALARM",
+    "output": null,
+    "arguments": {
+      "error": {
+        "refEntityKey": {
+          "key": "error",
+          "type": "TS_LATEST"
+        },
+        "defaultValue": "0"
+      },
+      "estado": {
+        "refEntityKey": {
+          "key": "estado",
+          "type": "TS_LATEST"
+        },
+        "defaultValue": ""
+      }
+    },
+    "createRules": {
+      "CRITICAL": {
+        "condition": {
+          "type": "SIMPLE",
+          "expression": {
+            "type": "SIMPLE",
+            "filters": [
+              {
+                "argument": "estado",
+                "valueType": "NUMERIC",
+                "operation": "AND",
+                "predicates": [
+                  {
+                    "type": "NUMERIC",
+                    "operation": "EQUAL",
+                    "value": {
+                      "staticValue": 5,
+                      "dynamicValueArgument": null
+                    }
+                  }
+                ]
+              }
+            ],
+            "operation": "AND"
+          },
+          "schedule": null
+        },
+        "alarmDetails": "Codigo de error ${error}",
+        "dashboardId": null
+      }
+    },
+    "clearRule": {
+      "condition": {
+        "type": "SIMPLE",
+        "expression": {
+          "type": "SIMPLE",
+          "filters": [
+            {
+              "argument": "estado",
+              "valueType": "NUMERIC",
+              "operation": "AND",
+              "predicates": [
+                {
+                  "type": "NUMERIC",
+                  "operation": "NOT_EQUAL",
+                  "value": {
+                    "staticValue": 5,
+                    "dynamicValueArgument": null
+                  }
+                }
+              ]
+            }
+          ],
+          "operation": "AND"
+        },
+        "schedule": null
+      },
+      "alarmDetails": null,
+      "dashboardId": null
+    },
+    "propagate": true,
+    "propagateToOwner": false,
+    "propagateToOwnerHierarchy": false,
+    "propagateToTenant": false,
+    "propagateRelationTypes": null
+  },
+  "additionalInfo": {}
+}
