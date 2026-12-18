@@ -218,6 +218,8 @@ La Wi-Fi, MQTT y lwIP tienen sus propias tareas dentro de ESP-IDF.
 
 ![Esquema](documents/img/esquema.png)
 
+Diagrama de conexiones provisional. El esquema eléctrico definitivo está pendiente.
+
 El diseño del anteproyecto, con la Eduponics Mini, está en [documents/anteproyecto](documents/anteproyecto).
 
 #### Alimentación
