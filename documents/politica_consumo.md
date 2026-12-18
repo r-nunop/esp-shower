@@ -45,6 +45,32 @@ El light sleep con modem sleep da la mayor parte del ahorro sin perder la conexi
 
 Antes, en REPOSO el ESP32 estaba siempre en modem sleep a 160 MHz. Con esta política pasa la mayor parte del tiempo en light sleep, así que el consumo del ESP32 en reposo debería bajar en torno a un orden de magnitud.
 
+## Balance de potencia a 12 V
+
+| Carga | Tensión | Corriente | Potencia | Notas |
+|---|---|---|---|---|
+| Calentador | 12 V | ≈10 A | 120 W | Con fuente propia de 12 V y 15 A. |
+| Bobina del relé SRD-12VDC-SL-C | 12 V | 30 mA | 0,36 W | Datasheet de Songle. |
+| Bomba | 12 V | 0,25 A | 3 W | |
+| Válvula | 12 V | ≤0,17 A | ≤2 W | Solo unos segundos al abrir o cerrar. |
+| Relés HFD4/5 de la extensión | 5 V | ≈28 mA cada uno | ≈0,14 W cada uno | Por confirmar. |
+| Relé Gravity | 5 V | ≈72 mA | ≈0,36 W | Por confirmar. |
+| Sensor de turbidez SEN0189 | 5 V | ≤40 mA | ≤0,2 W | Wiki de DFRobot. |
+| Sensor de nivel SEN0204 | 5 V | 5 mA | 0,025 W | Wiki de DFRobot. |
+| Pantalla | 3,3 V | Por medir | Por medir | |
+
+- El calentador es alrededor del 96 % de la potencia de las cargas de 12 V: 120 W de unos 125 W. El adaptador de 12 V auxiliar (bobina, bomba y válvula) carga menos de 0,5 A.
+- **Energía para calentar el agua**: E = 4186 J/(kg·°C) × litros × ΔT. Subir 1 L de 20 a 38 °C cuesta 75,3 kJ ≈ 20,9 Wh, unos 10,5 min a 120 W sin pérdidas. Con `TIMEOUT_PRECALENT_MS` (25 min) caben como máximo unos 2,4 L. Desde una batería de 12 V, 25 min a 120 W son 50 Wh ≈ 4,2 Ah.
+
+### Cómo medirlo
+
+Con un multímetro en serie con la entrada de 12 V y con el USB, en estas situaciones:
+
+- REPOSO con light sleep desactivado (`CONFIG_SHOWER_LIGHT_SLEEP` en menuconfig).
+- REPOSO con light sleep activado.
+- PRECALENTAMIENTO.
+- DUCHA.
+
 ## Medidas reales
 
 Pendiente de medir con la placa (issue #5).
