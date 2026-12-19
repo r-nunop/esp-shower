@@ -24,18 +24,17 @@ El firmware corre en un ESP32 con ESP-IDF y FreeRTOS. Se comunica con ThingsBoar
 
 ![Montaje real del prototipo](documents/img/prototipo.jpg)
 
-*Pendiente: foto del montaje con el ESP32 DevKit y la placa de extensión.*
+*Pendiente: foto del montaje con el ESP32 DevKit y el módulo de 4 relés.*
 
 ## 4. Lista de componentes (Bill of Materials, BOM)
 
 | Componente / modelo | Fabricante | Ref. fabricante | Cantidad | Función | Proveedor |
 | --- | --- | --- | ---: | --- | --- |
 | ESP32 DevKit (módulo ESP32-WROOM-32D, USB por CP2102) | Espressif (módulo) | ESP32-WROOM-32D | 1 | Control y comunicaciones | Pendiente |
-| Placa de extensión V1.0 (MCP23017 + ADS1115, 4 relés) | STEMinds | Eduponics Extension Board V1.0 | 1 | Relés de 12 V, buzzer y entradas analógicas | Pendiente |
+| Módulo de 4 relés 5 V con optoacoplador y disparo alto/bajo | Keenso | SRD-05VDC-SL-C (10 A, 30 V DC) | 1 | Bomba, calentador y válvula | 9,59 € |
 | Sensor de nivel sin contacto | DFRobot | SEN0204 | 1 | Nivel del depósito 1 | Pendiente |
 | Sensor de turbidez | DFRobot | SEN0189 | 1 | Estado del agua usada (filtro) | Pendiente |
 | Sonda de temperatura sumergible | Maxim (Analog Devices) | DS18B20 | 1 | Temperatura del agua | Pendiente |
-| Módulo de relé Gravity | DFRobot | DFR0017 | 1 | Válvula | Pendiente |
 | Módulo de relé de 10 A con bobina de 12 V | Songle | SRD-12VDC-SL-C | 1 | Calentador | Pendiente |
 | Válvula de bola motorizada de 12 V | — | CWX-25S (modo CR02) | 1 | Paso del agua a la ducha | Pendiente |
 | Bomba sumergible de 12 V y 0,25 A | — | Pendiente | 1 | Impulsión | Pendiente |
@@ -43,8 +42,11 @@ El firmware corre en un ESP32 con ESP-IDF y FreeRTOS. Se comunica con ThingsBoar
 | Pantalla TFT de 3,5" SPI, 320×480 (tipo MSP3520) | — | ILI9488 + XPT2046 | 1 | Interfaz local | Pendiente |
 | Buzzer | — | — | 1 | Avisos sonoros | Pendiente |
 | Fuente de 12 V y 15 A | — | — | 1 | Alimentación del calentador | Pendiente |
-| Adaptador de 12 V | — | — | 1 | Relés, bomba y válvula | Pendiente |
-| Cargador USB de 5 V y 2 A | — | — | 1 | ESP32 y extensión | Pendiente |
+| Fuente de 12 V y 2 A, con adaptador de jack | — | — | 1 | Bomba, válvula y bobina del relé de 10 A | Pendiente |
+| Regleta o clema | — | — | 1 | Unión de los − de 12 V | Pendiente |
+| Cargador USB de 5 V y 2 A | — | — | 1 | ESP32, módulo de relés y sensores de 5 V | Pendiente |
+
+La placa de extensión STEMinds V1.0 (MCP23017 + ADS1115) y el relé Gravity DFR0017 ya no se usan (ver 9.2).
 
 ## 5. Arquitectura del sistema (SysML)
 
@@ -58,9 +60,9 @@ classDiagram
     class ESP32DevKit
     <<block>> ESP32DevKit
     ESP32DevKit : firmware ESP-IDF
-    class PlacaExtension
-    <<block>> PlacaExtension
-    PlacaExtension : MCP23017 + ADS1115
+    class ModuloReles
+    <<block>> ModuloReles
+    ModuloReles : 4 relés SRD-05VDC por GPIO
     class Acondicionamiento
     <<block>> Acondicionamiento
     Acondicionamiento : calentador, relé 10 A, DS18B20
@@ -77,7 +79,7 @@ classDiagram
     <<block>> ConfiguracionRemota
     ConfiguracionRemota : ThingsBoard, Telegram, OTA
     SPockShower *-- ESP32DevKit
-    SPockShower *-- PlacaExtension
+    SPockShower *-- ModuloReles
     SPockShower *-- Acondicionamiento
     SPockShower *-- Circulacion
     SPockShower *-- Filtrado
@@ -89,9 +91,9 @@ El sistema es un único dispositivo. Los cinco subsistemas son bloques del mismo
 
 | Subsistema | Componentes |
 | --- | --- |
-| Acondicionamiento del agua | Calentador, relé de 10 A (activado desde GPA1), DS18B20, histéresis de 1 °C y corte a 55 °C. |
-| Circulación | Válvula (relé Gravity en GPA5), bomba (GPA0) y sensor de nivel. La bomba arranca `VALVULA_T_APERTURA_MS` después de abrir la válvula. |
-| Filtrado | Turbidez por el ADS1115 (AIN0), medida al final de FILTRADO, con el umbral `UMBRAL_TURBIDEZ_PCT`. |
+| Acondicionamiento del agua | Calentador, relé de 10 A (activado por el relé 2, GPIO33), DS18B20, histéresis de 1 °C y corte a 55 °C. |
+| Circulación | Válvula (relé 3, GPIO16), bomba (relé 1, GPIO32) y sensor de nivel. La bomba arranca `VALVULA_T_APERTURA_MS` después de abrir la válvula. |
+| Filtrado | Turbidez por el ADC1 del ESP32 (GPIO34, divisor 10k/10k), medida al final de FILTRADO, con el umbral `UMBRAL_TURBIDEZ_PCT`. |
 | Configuración local | Pantalla táctil con LVGL y buzzer. |
 | Configuración remota | ThingsBoard (telemetría, RPC, paneles y alarmas), Telegram y OTA. |
 
@@ -108,15 +110,15 @@ Conexiones entre bloques y con la nube:
 
 ```mermaid
 flowchart LR
-    F1["Adaptador 12 V"] --> EXT
+    F1["Fuente 12 V 2 A"] -- "COM de los relés 1, 2 y 3" --> REL
     USB["Cargador USB 5 V"] --> DEV["ESP32 DevKit"]
-    DEV -- "5V, 3V3, GND, I2C IO32/IO33 (J5)" --> EXT["Placa de extensión: MCP23017 + ADS1115"]
-    F2["Fuente 12 V"] --> FUS["Clavija con fusible"] --> R10["Relé 10 A"] --> CAL["Calentador 120 W"]
-    EXT -- "relé 1 (GPA0)" --> BOMBA["Bomba 12 V"]
-    EXT -- "relé 2 (GPA1)" --> R10
-    EXT -- "GPA5" --> RG["Relé Gravity"] --> VAL["Válvula motorizada"]
-    EXT -- "GPA4" --> BUZ["Buzzer"]
-    EXT -- "AIN0" --> TURB["Sensor de turbidez SEN0189"]
+    DEV -- "5V, GND, IN1-IN4 (IO32/IO33/IO16/IO17)" --> REL["Módulo de 4 relés 5 V"]
+    F2["Fuente 12 V calentador"] --> FUS["Clavija con fusible"] --> R10["Relé 10 A"] --> CAL["Calentador 120 W"]
+    REL -- "relé 1" --> BOMBA["Bomba 12 V"]
+    REL -- "relé 2" --> R10
+    REL -- "relé 3" --> VAL["Válvula motorizada"]
+    DEV -- "IO14" --> BUZ["Buzzer"]
+    DEV -- "IO34 (divisor 10k/10k)" --> TURB["Sensor de turbidez SEN0189"]
     DEV -- "IO21 (divisor)" --> NIVEL["Sensor de nivel SEN0204"]
     DEV -- "OneWire IO19" --> TEMP["DS18B20"]
     DEV -- "SPI IO18/IO23/IO27" --> PANT["Pantalla ILI9488 + táctil XPT2046"]
@@ -149,7 +151,7 @@ stateDiagram-v2
     ERROR --> REPOSO: reset
 ```
 
-Desde cualquier estado se pasa a ERROR si salta una condición de seguridad ([seguridad.c](main/control/seguridad.c)) o si falla la placa de extensión.
+Desde cualquier estado se pasa a ERROR si salta una condición de seguridad ([seguridad.c](main/control/seguridad.c)) o si no se pudieron configurar los GPIO de los relés.
 
 | `estado` | Estado | Qué hace |
 | --- | --- | --- |
@@ -168,13 +170,13 @@ Desde cualquier estado se pasa a ERROR si salta una condición de seguridad ([se
 | 3 | `ERR_NIVEL_BAJO` | Falta agua durante el precalentamiento. |
 | 4 | `ERR_SOBRETEMP` | La temperatura llegó a 55 °C. |
 | 5 | `ERR_SENSOR_TEMP` | Más de 5 s seguidos sin lectura de temperatura mientras se calienta. |
-| 6 | `ERR_ACTUADORES` | No responde la placa de extensión. |
+| 6 | `ERR_ACTUADORES` | No se pudieron configurar los GPIO de los relés. |
 
 "Nivel bajo", "calentando", "agua lista" y "filtro saturado" no son estados: son indicadores de la pantalla.
 
 #### Módulos
 
-El código está en `main/`: el control en `main/control/`, los actuadores y el buzzer en `main/actuadores/`, la pantalla en `main/pantalla/`, los drivers en `main/drivers/`, los sensores en `main/sensores/` y la conectividad en `main/red/`. En `main/` quedan el arranque, `config.h` y `tipos.h`.
+El código está en `main/`: el control en `main/control/`, los actuadores y el buzzer en `main/actuadores/`, la pantalla en `main/pantalla/`, los sensores en `main/sensores/` y la conectividad en `main/red/`. En `main/` quedan el arranque, `config.h` y `tipos.h`.
 
 | Archivo | Qué hace |
 | --- | --- |
@@ -182,15 +184,12 @@ El código está en `main/`: el control en `main/control/`, los actuadores y el 
 | [maquina_estados.c](main/control/maquina_estados.c) | Máquina de estados, control del calentador y tarea de telemetría. |
 | [seguridad.c](main/control/seguridad.c) | Condiciones que llevan a ERROR: sobretemperatura y falta de nivel. El sensor caído lo detecta la máquina de estados. |
 | [energia.c](main/control/energia.c) | Frecuencia dinámica y light sleep en REPOSO. |
-| [actuadores.c](main/actuadores/actuadores.c) | Bombas, válvula y calentador (relés del MCP23017) y buzzer. El puerto del MCP23017 se reescribe en cada vuelta de la máquina de estados: así se detecta una desconexión también en REPOSO, y si el chip vuelve tras un fallo se configura de nuevo y se recupera. |
+| [actuadores.c](main/actuadores/actuadores.c) | Bombas, válvula y calentador (módulo de 4 relés por GPIO) y buzzer. Al arrancar pone cada pin al nivel de apagado antes y después de configurarlo como salida. |
 | [avisos.c](main/actuadores/avisos.c) | Pitidos del buzzer. |
 | [sensor_nivel.c](main/sensores/sensor_nivel.c) | Sensor de nivel con antirrebote. |
-| [sensor_turbidez.c](main/sensores/sensor_turbidez.c) | Turbidez por el ADS1115. Se mide al final de FILTRADO. |
+| [sensor_turbidez.c](main/sensores/sensor_turbidez.c) | Turbidez por el ADC1 del ESP32 (`adc_oneshot`, calibración line fitting) tras el divisor 10k/10k. Se mide al final de FILTRADO. |
 | [sensor_temperatura.c](main/sensores/sensor_temperatura.c) | DS18B20. Una lectura cada 250 ms fuera de REPOSO y una por minuto en REPOSO, soltando el bus entre medidas. |
 | [pantalla.c](main/pantalla/pantalla.c) | Pantalla táctil con LVGL: pantallas de inicio, ducha y error, botones y estado. |
-| [bus_i2c.c](main/drivers/bus_i2c.c) | Bus I2C compartido por el MCP23017 y el ADS1115. |
-| [mcp23017.c](main/drivers/mcp23017.c) | Driver del MCP23017. |
-| [ads1115.c](main/drivers/ads1115.c) | Driver del ADS1115 en modo single-shot. |
 | [thingsboard.c](main/red/thingsboard.c) | Cliente MQTT: telemetría, RPC y atributos. |
 | [ota.c](main/red/ota.c) | Actualización OTA: comprobación, descarga, vuelta atrás y planificación diaria. |
 | [wifi_manager.c](main/red/wifi_manager.c) | Wi-Fi en modo estación, portal en modo AP para configurarla y SNTP. |
@@ -245,7 +244,8 @@ La Wi-Fi, MQTT y lwIP tienen sus propias tareas dentro de ESP-IDF.
 | Histéresis del calentador | 1,0 °C | `HISTERESIS_C` en [config.h](main/config.h) |
 | Tiempo máximo sin temperatura al calentar | 5000 ms | `TEMP_GRACIA_MS` en [config.h](main/config.h) |
 | Umbral de filtro saturado | 60 % | `UMBRAL_TURBIDEZ_PCT` en [config.h](main/config.h) |
-| Calibración de la turbidez | 4,2 V limpia, 2,5 V turbia, media de 8 muestras (valores del datasheet, sin calibrar) | `TURBIDEZ_V_LIMPIA`, `TURBIDEZ_V_TURBIA`, `TURBIDEZ_MUESTRAS` en [config.h](main/config.h) |
+| Calibración de la turbidez | 4,2 V limpia, 2,5 V turbia (tensión del sensor, antes del divisor), media de 8 muestras (valores del datasheet, sin calibrar) | `TURBIDEZ_V_LIMPIA`, `TURBIDEZ_V_TURBIA`, `TURBIDEZ_MUESTRAS` en [config.h](main/config.h) |
+| Entrada de la turbidez | GPIO34 (ADC1), atenuación de 12 dB, divisor 10k/10k (factor 2) | `PIN_TURBIDEZ`, `TURBIDEZ_FACTOR_DIVISOR` en [config.h](main/config.h) |
 | Watchdog de tareas | 5 s, reinicia el chip | `CONFIG_ESP_TASK_WDT_TIMEOUT_S`, `CONFIG_ESP_TASK_WDT_PANIC` en [sdkconfig.defaults](sdkconfig.defaults) |
 | Flash | 4 MB | `CONFIG_ESPTOOLPY_FLASHSIZE_4MB` en [sdkconfig.defaults](sdkconfig.defaults) |
 | Particiones OTA | `ota_0` y `ota_1` de 1984K; además nvs 16K, otadata 8K, phy_init 4K y spiffs 64K | [partitions.csv](partitions.csv) |
@@ -261,26 +261,32 @@ La Wi-Fi, MQTT y lwIP tienen sus propias tareas dentro de ESP-IDF.
 
 ### 6.1. Circuito esquemático
 
-![Diagrama de conexiones](documents/img/esquema.png)
+![Diagrama de conexiones](documents/img/esquema.svg)
 
 **Herramienta:** Pendiente
 
 Diagrama de conexiones provisional; el esquema eléctrico definitivo del montaje con el DevKit está pendiente. El diseño del anteproyecto, con la Eduponics Mini, está en [documents/anteproyecto](documents/anteproyecto) (EasyEDA).
 
-Hay tres alimentaciones, con todas las masas unidas:
+Hay tres alimentaciones:
 
-- **Adaptador de 12 V**: al pin DC_12V del conector J5 de la extensión. Lo usan los relés, la bomba, la válvula y la bobina del módulo de relé de 10 A.
-- **5 V**: del USB del DevKit (cargador de 5 V y 2 A), por su pin 5V al pin VCC5V de J5. Alimenta la extensión y los sensores de 5 V. El regulador del DevKit da los **3,3 V** que van al pin +3V3 de J5 y a la pantalla.
+- **Cargador USB de 5 V y 2 A**: alimenta el DevKit. Del DevKit salen 3,3 V a la pantalla y al DS18B20, y 5 V (pin 5V) al DC+ del módulo de relés y a los sensores de nivel y turbidez.
+- **Fuente de 12 V y 2 A**: va, por el adaptador de jack, a los COM de los relés 1, 2 y 3. Su − va a una regleta, junto con el − de la bomba, el común de la válvula y el DC− del módulo de 10 A. No hace falta unir el − de 12 V con el GND del DevKit: los relés aíslan los dos lados.
 - **Fuente independiente de 12 V y 15 A**: solo el calentador, protegido por el fusible de su clavija de mechero.
+
+Cada bobina SRD-05VDC del módulo de relés gasta unos 0,36 W (≈ 72 mA a 5 V), según el datasheet de Songle.
 
 ### 6.2. Pinout de conexiones
 
 Tal como están en [config.h](main/config.h):
 
-| Pin ESP32 / extensión | Componente(s) | Pin periférico | Señal / función |
+| Pin ESP32 | Componente(s) | Pin periférico | Señal / función |
 | --- | --- | --- | --- |
-| IO32 | MCP23017, ADS1115 (J5) | SDA | I2C: datos |
-| IO33 | MCP23017, ADS1115 (J5) | SCL | I2C: reloj |
+| IO32 | Módulo de relés, relé 1 | IN1 | Bomba. Activo en alto |
+| IO33 | Módulo de relés, relé 2 | IN2 | Activa el módulo de relé de 10 A del calentador (SRD-12VDC-SL-C). Activo en alto |
+| IO16 | Módulo de relés, relé 3 | IN3 | Válvula motorizada: activado = abierta (COM a +12 V, NO al cable que abre, NC al que cierra) |
+| IO17 | Módulo de relés, relé 4 | IN4 | Bomba de la bandeja. Opcional, desactivada con `USAR_BOMBA_BANDEJA 0`: la bandeja vacía por gravedad. El pin se deja apagado |
+| IO14 | Buzzer activo | + | Avisos sonoros. Activo en alto |
+| IO34 | Sensor de turbidez SEN0189 | OUT | ADC1, tras un divisor 10 kΩ / 10 kΩ (el sensor da hasta unos 4,5 V). Pin solo de entrada |
 | IO21 | Sensor de nivel SEN0204 | OUT | Nivel, con divisor de 10 kΩ (lado sensor) y 20 kΩ (a GND) porque el sensor da 5 V. `NIVEL_VALOR_CON_AGUA` por comprobar. |
 | IO19 | DS18B20 | DQ | OneWire, con 4,7 kΩ entre datos y 3,3 V |
 | IO18 | Pantalla y táctil | SCK / T_CLK | SPI: reloj |
@@ -292,26 +298,25 @@ Tal como están en [config.h](main/config.h):
 | IO25 | Pantalla ILI9488 | LED | Retroiluminación |
 | IO26 | Táctil XPT2046 | T_CS | Selección de la táctil (1 MHz) |
 | IO13 | Táctil XPT2046 | T_IRQ | Toque; despierta del light sleep |
-| MCP23017 GPA0 | Bomba (relé 1) | — | Encendido de la bomba |
-| MCP23017 GPA1 | Relé de 10 A (relé 2) | Bobina | Encendido del calentador |
-| MCP23017 GPA2 | Bomba de la bandeja (relé 3) | — | Opcional, desactivada con `USAR_BOMBA_BANDEJA 0`: la bandeja vacía por gravedad |
-| MCP23017 GPA4 | Buzzer (J11) | — | Avisos sonoros |
-| MCP23017 GPA5 | Relé Gravity (J11) | IN | Válvula motorizada |
-| ADS1115 AIN0 | Sensor de turbidez SEN0189 (SOIL1) | OUT | Analógica, rango ±6,144 V sin divisor |
+Por qué estos pines (también está en [config.h](main/config.h)):
 
-La polaridad de los relés de la extensión (`RELE_EXT_NIVEL_ON`) está sin comprobar en la placa: hay que probarla antes de conectar el calentador.
+- GPIO32 y GPIO33 quedan libres al quitar el I2C.
+- GPIO16 y GPIO17 sirven en el módulo WROOM; en un WROVER los ocupa la PSRAM.
+- Ningún relé va en un pin de arranque (0, 2, 5, 12, 15). Al arrancar o tras un reinicio los GPIO quedan sin nivel y, con disparo por nivel alto (jumpers S1–S4 en «High», `RELE_NIVEL_ON 1`), los relés quedan apagados.
+- GPIO34 es del ADC1 (el ADC2 lo comparte el Wi-Fi) y es solo de entrada.
+- El divisor de la turbidez es 10k/10k porque el ADC del ESP32 con atenuación de 12 dB solo mide bien entre 150 y 2450 mV (documentación de ESP-IDF): 4,5 V / 2 = 2,25 V.
 
 ### 6.3. Detalles de los módulos
 
-La placa original, la STEMinds Eduponics Mini, se averió (regulador de 3,3 V en cortocircuito). El montaje actual usa un **ESP32 DevKit** conectado por cables a la placa de extensión de STEMinds, por su conector J5.
+La placa original, la STEMinds Eduponics Mini, se averió (regulador de 3,3 V en cortocircuito), y después la placa de extensión dejó de dar 3,3 V a sus chips (ver 9.2). El montaje actual usa un **ESP32 DevKit** con los actuadores y sensores conectados directamente a sus GPIO.
 
-- **MCP23017** (0x27, en algunos lotes 0x20): relés de 12 V en GPA0–GPA3, buzzer en GPA4, salida del relé de la válvula en GPA5. En la V1.0 los pines GPB0–GPB7 no están conectados, así que los sensores analógicos van siempre alimentados.
-- **ADS1115** (0x48): 4 entradas analógicas de 16 bits.
+- **Módulo de 4 relés de 5 V** Keenso (SRD-05VDC-SL-C, 10 A a 30 V DC, con optoacoplador). Jumpers S1–S4 en «High»: cada relé se activa con nivel alto en su IN. Las bobinas se alimentan del pin 5V del DevKit y cada IN va directo a un GPIO.
 - **Bomba** de 12 V sumergible, en el relé 1. No puede funcionar en seco.
-- **Válvula motorizada** de 12 V, conmutada por un relé Gravity DFR0017 en GPA5.
-- **Calentador** de inmersión de 12 V y 120 W (unos 10 A). Lo conmuta un módulo de relé de 10 A con bobina de 12 V (SRD-12VDC-SL-C, 10 A a 30 V DC), activado por el relé 2 de la extensión (GPA1). Los relés de la extensión no aguantan 10 A.
+- **Válvula motorizada** de 12 V, en el relé 3: COM a +12 V fijo, NO al cable que abre y NC al que cierra, así que relé activado = válvula abierta.
+- **Calentador** de inmersión de 12 V y 120 W (unos 10 A). Lo conmuta un módulo de relé de 10 A con bobina de 12 V (SRD-12VDC-SL-C, 10 A a 30 V DC), activado por el relé 2 del módulo de 4 relés. El circuito del calentador va aparte, con su propia fuente.
+- **Buzzer** activo, directo a GPIO14 y activo en alto.
 - **Sensor de nivel** DFRobot SEN0204, sin contacto.
-- **Sensor de turbidez** DFRobot SEN0189. Da hasta unos 4,5 V y va al ADS1115 sin divisor (rango de ±6,144 V).
+- **Sensor de turbidez** DFRobot SEN0189. Da hasta unos 4,5 V y va al ADC1 del ESP32 (GPIO34) por un divisor 10k/10k. Va siempre alimentado desde los 5 V del DevKit.
 - **Sensor de temperatura** DS18B20 (OneWire).
 - **Pantalla** TFT de 3,5" y 320×480 por SPI, con controlador ILI9488 y táctil resistiva XPT2046 (módulo tipo MSP3520). Va a 3,3 V.
 
@@ -336,8 +341,8 @@ La placa original, la STEMinds Eduponics Mini, se averió (regulador de 3,3 V en
 
 | Funcionalidad | ¿Implementado? | Descripción / evidencia |
 | --- | :---: | --- |
-| Sensores | Sí | Nivel (SEN0204), temperatura (DS18B20) y turbidez (SEN0189 por el ADS1115) (CU-02, CU-05, CU-06) |
-| Actuadores | Sí | Bomba, válvula motorizada, calentador por relé de 10 A y buzzer, a través del MCP23017 (CU-02) |
+| Sensores | Sí | Nivel (SEN0204), temperatura (DS18B20) y turbidez (SEN0189 por el ADC1 del ESP32) (CU-02, CU-05, CU-06) |
+| Actuadores | Sí | Bomba, válvula motorizada, calentador por relé de 10 A y buzzer, con un módulo de 4 relés controlado por GPIO (CU-02) |
 | Plataforma IoT | Sí | ThingsBoard Cloud por MQTT: telemetría, RPC y atributos (CU-03) |
 | ↳ Paneles de monitorización de datos | Sí | Panel principal y vista de mantenimiento (OTA, cadencia e histórico de turbidez) (CU-03) |
 | ↳ Alarmas y reglas | Sí | Cuatro reglas de alarma en el perfil del dispositivo y cadenas de reglas (CU-04) |
@@ -352,8 +357,8 @@ La placa original, la STEMinds Eduponics Mini, se averió (regulador de 3,3 V en
 
 | Funcionalidad | Implementación documentada | Evidencia |
 | --- | --- | --- |
-| Sensores | [sensor_nivel.c](main/sensores/sensor_nivel.c), [sensor_temperatura.c](main/sensores/sensor_temperatura.c), [sensor_turbidez.c](main/sensores/sensor_turbidez.c), [ads1115.c](main/drivers/ads1115.c) | [config.h](main/config.h), CU-02, CU-05, CU-06 |
-| Actuadores | [actuadores.c](main/actuadores/actuadores.c), [avisos.c](main/actuadores/avisos.c), [mcp23017.c](main/drivers/mcp23017.c), [bus_i2c.c](main/drivers/bus_i2c.c) | CU-02 |
+| Sensores | [sensor_nivel.c](main/sensores/sensor_nivel.c), [sensor_temperatura.c](main/sensores/sensor_temperatura.c), [sensor_turbidez.c](main/sensores/sensor_turbidez.c) | [config.h](main/config.h), CU-02, CU-05, CU-06 |
+| Actuadores | [actuadores.c](main/actuadores/actuadores.c), [avisos.c](main/actuadores/avisos.c) | [config.h](main/config.h), CU-02 |
 | Máquina de estados y seguridad | [maquina_estados.c](main/control/maquina_estados.c), [seguridad.c](main/control/seguridad.c) | CU-02, CU-05 |
 | Pantalla | [pantalla.c](main/pantalla/pantalla.c) | CU-02 |
 | IoT | [thingsboard.c](main/red/thingsboard.c), [maquina_estados.c](main/control/maquina_estados.c) (tarea de telemetría) | CU-03 |
@@ -483,7 +488,6 @@ El calentador (120 W, unos 10 A) es casi todo el consumo, así que va con su fue
 | La conexión MQTT con ThingsBoard no va cifrada | El token del dispositivo viaja en claro | `mqtts://` con TLS |
 | Un RPC responde `ok` cuando el comando entra en la cola, no cuando se ejecuta | El panel puede dar por hecha una orden que luego se rechaza | Responder cuando la máquina de estados ejecuta el comando |
 | Sin termostato de respaldo en el calentador | No hay corte independiente del firmware | Termostato bimetálico en serie con el calentador |
-| El ESP32 no puede cortar la alimentación de la extensión | Si falla, solo se puede pasar a ERROR y seguir intentando apagar los relés | Un corte de alimentación controlado por el ESP32 |
 | En REPOSO, tras un minuto sin tocar la pantalla, se apaga | El primer toque solo la enciende | Atender también el primer toque |
 | Montaje con cables Dupont | Conexiones que se pueden soltar | PCB propia |
 | Consumo sin medir | Las cifras de consumo son estimaciones | Medirlo (ver [politica_consumo.md](documents/politica_consumo.md)) |
@@ -502,10 +506,10 @@ Física y eléctrica:
 | Sensor de temperatura caído | Más de 5 s seguidos sin lectura mientras se calienta: ERROR. |
 | Timeouts | 120 s de LLENADO, 25 min de PRECALENTAMIENTO y 10 min de DUCHA. |
 | Watchdog | Si la tarea de la máquina de estados se cuelga 5 s, se reinicia el chip. |
-| Arranque seguro | Al arrancar se apagan todos los actuadores antes de iniciar nada más. |
-| Fallo de la placa de extensión | Se pasa a ERROR y se sigue intentando apagar los relés en cada vuelta. |
-| Válvula | Relé apagado = válvula cerrada. |
-| Calentador | Fuente propia de 12 V y 15 A, fusible en la clavija y relé de 10 A; los relés de la extensión no lo conmutan directamente. |
+| Arranque seguro | Al arrancar se apagan todos los actuadores antes de iniciar nada más. Los relés se disparan por nivel alto: al arrancar o tras un reinicio (también por watchdog) los GPIO quedan sin nivel y los relés, apagados, hasta que `actuadores_init()` los configura. |
+| Fallo de los GPIO de los relés | Si no se pueden configurar, se pasa a ERROR (`ERR_ACTUADORES`). |
+| Válvula | Relé apagado = válvula cerrada (NC al cable que cierra). |
+| Calentador | Fuente propia de 12 V y 15 A, fusible en la clavija y relé de 10 A, activado por el relé 2 del módulo. |
 
 Comunicaciones:
 
@@ -522,6 +526,7 @@ Comunicaciones:
 | --- | --- | --- |
 | La válvula era de bola motorizada, no de solenoide. | Tarda unos segundos en abrir y cerrar. | La bomba arranca con retardo y se quitó la recirculación. |
 | La Eduponics Mini se quemó el 8/12 (cortocircuito en el regulador U102). | Sin placa principal. | ESP32 DevKit conectado a la extensión por cables Dupont. |
+| 18/12: la placa de extensión no daba 3,3 V a sus chips (MCP23017 a 1 V con 5 V en J5). | Sin relés, buzzer ni turbidez. | Se sustituye por un módulo de 4 relés controlado por GPIO y la turbidez pasa al ADC del ESP32. |
 | La pantalla 4D Systems dejó de responder (Workshop4 y PmmC Loader). | Sin interfaz local. | Pantalla TFT SPI ILI9488 con LVGL. El anuncio decía ILI9341 por error. |
 | El calentador consume unos 10 A. | Las fuentes del laboratorio no llegan. | Fuente propia de 15 A, fusible y relé de 10 A. |
 | Al principio hubo commits directos a `main`. | Cambios sin revisar ni compilar. | Rama + PR + CI en verde + squash. |
@@ -530,13 +535,13 @@ Todo esto retrasó las pruebas con hardware real a la última semana.
 
 ### 9.3. Estado actual
 
-Hecho, sin probar en hardware: montaje con el ESP32 DevKit y la placa de extensión; actuadores y sensores; máquina de estados con desconexión de seguridad; pantalla táctil y buzzer; ThingsBoard (telemetría, RPC y atributos); OTA con vuelta atrás; gestión de consumo.
+Hecho, sin probar en hardware: montaje con el ESP32 DevKit y el módulo de 4 relés; actuadores y sensores; máquina de estados con desconexión de seguridad; pantalla táctil y buzzer; ThingsBoard (telemetría, RPC y atributos); OTA con vuelta atrás; gestión de consumo.
 
 Hecho en ThingsBoard: panel, alarmas y aviso por Telegram, exportados en [documents/thingsboard](documents/thingsboard).
 
 Pendiente:
 
-- Pruebas con el montaje, ordenadas por seguridad en la issue [#5](https://github.com/r-nunop/esp-shower/issues/5): lógica sin 12 V; después relés, válvula y bomba con 12 V; y el calentador lo último, solo después de comprobar la polaridad de los relés y el sensor de nivel.
+- Pruebas con el montaje, ordenadas por seguridad en la issue [#5](https://github.com/r-nunop/esp-shower/issues/5): lógica sin 12 V; después relés, válvula y bomba con 12 V; y el calentador lo último, solo después de comprobar que los relés se activan con nivel alto (jumpers en «High») y el sensor de nivel.
 - Probar la pantalla SPI: colores, orientación y calibración de la táctil.
 - Cronometrar la apertura de la válvula y calibrar el sensor de turbidez.
 - Esquema eléctrico del montaje actual.
@@ -549,11 +554,10 @@ Pendiente:
 | Componente | Cantidad | Origen | Coste unitario real (€) | Importe pagado (€) | Reposición estimada (€) |
 | --- | ---: | --- | ---: | ---: | ---: |
 | ESP32 DevKit | 1 | ND | ND | ND | ND |
-| Placa de extensión V1.0 | 1 | ND | ND | ND | ND |
+| Módulo de 4 relés 5 V Keenso | 1 | ND | 9,59 | ND | ND |
 | Sensor de nivel SEN0204 | 1 | ND | ND | ND | ND |
 | Sensor de turbidez SEN0189 | 1 | ND | ND | ND | ND |
 | Sonda DS18B20 | 1 | ND | ND | ND | ND |
-| Relé Gravity DFR0017 | 1 | ND | ND | ND | ND |
 | Relé de 10 A SRD-12VDC-SL-C | 1 | ND | ND | ND | ND |
 | Válvula CWX-25S | 1 | ND | ND | ND | ND |
 | Bomba de 12 V | 1 | ND | ND | ND | ND |
@@ -561,11 +565,12 @@ Pendiente:
 | Pantalla TFT ILI9488 + XPT2046 | 1 | ND | ND | ND | ND |
 | Buzzer | 1 | ND | ND | ND | ND |
 | Fuente de 12 V y 15 A | 1 | ND | ND | ND | ND |
-| Adaptador de 12 V | 1 | ND | ND | ND | ND |
+| Fuente de 12 V y 2 A | 1 | ND | ND | ND | ND |
+| Regleta o clema | 1 | ND | ND | ND | ND |
 | Cargador USB de 5 V y 2 A | 1 | ND | ND | ND | ND |
 | **Total** | | | | **ND** | **ND** |
 
-ND = no disponible todavía.
+ND = no disponible todavía. La placa de extensión V1.0 y el relé Gravity DFR0017 ya no se usan y no están en la tabla.
 
 ### 10.2. Horas de trabajo reales (horas-persona)
 
@@ -591,7 +596,8 @@ ND = no disponible todavía.
 | Componente | Uso |
 | --- | --- |
 | FreeRTOS | Tareas, colas, notificaciones y secciones críticas. |
-| `driver` | GPIO, bus SPI de la pantalla y bus I2C (`driver/i2c_master.h`). |
+| `driver` | GPIO (relés y buzzer) y SPI de la pantalla. |
+| `esp_adc` | ADC de la turbidez (`adc_oneshot` y calibración line fitting). |
 | `esp_wifi`, `esp_netif`, `esp_event` | Wi-Fi y eventos de red. SNTP con `esp_netif_sntp`. |
 | `nvs_flash` | Datos internos del driver de Wi-Fi y estado de la OTA. |
 | `spiffs` | Archivo con las credenciales de la Wi-Fi. |
@@ -619,13 +625,7 @@ Declarados en [idf_component.yml](main/idf_component.yml) y descargados por el g
 
 ### 11.3. Drivers propios
 
-| Driver | Qué hace |
-| --- | --- |
-| [bus_i2c.c](main/drivers/bus_i2c.c) | Crea un único bus I2C para el MCP23017 y el ADS1115. |
-| [mcp23017.c](main/drivers/mcp23017.c) | Busca el chip en 0x27 o 0x20 y escribe el puerto A (relés, buzzer y válvula). Si falla, la máquina de estados pasa a ERROR y sigue reescribiendo el puerto en cada vuelta; cuando el chip vuelve a responder, se recupera. |
-| [ads1115.c](main/drivers/ads1115.c) | Lectura single-shot a ±6,144 V y 250 muestras/s, con un tiempo máximo de espera. |
-
-Los registros salen de los datasheets y la asignación de relés, del código de ejemplo de STEMinds (`micropython-eduponics`).
+Ya no hay drivers propios: los relés y el buzzer van por GPIO con `driver/gpio.h` ([actuadores.c](main/actuadores/actuadores.c)) y la turbidez por el ADC con `esp_adc` ([sensor_turbidez.c](main/sensores/sensor_turbidez.c)).
 
 ### 11.4. Compilar y flashear
 
@@ -647,6 +647,8 @@ En `menuconfig`, menú **S-PockShower** ([Kconfig.projbuild](main/Kconfig.projbu
 | `SHOWER_LIGHT_SLEEP` | Activado | Light sleep automático en REPOSO. |
 
 **Borrar el `sdkconfig` local** antes de compilar si ya existía. `sdkconfig.defaults` no cambia un `sdkconfig` que ya existe, y sin borrarlo no se activan la vuelta atrás de la OTA ni la gestión de energía. Comprobar que en el `sdkconfig` nuevo aparecen `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y` y `CONFIG_PM_ENABLE=y`.
+
+`sdkconfig.defaults` pone `CONFIG_HTTPD_MAX_REQ_HDR_LEN=2048`, porque el portal Wi-Fi daba «HTTP 431 Request Header Fields Too Large» con algunos navegadores. Igual que lo anterior, solo se aplica al regenerar el `sdkconfig`; si no, hay que cambiarlo en `menuconfig` → Component config → HTTP Server → Max HTTP Request Header Length.
 
 El primer flasheo por USB instala también el bootloader y la [tabla de particiones](partitions.csv). La OTA no los actualiza. Después de ese flasheo la placa arranca en modo AP (`ESP32_SBC26M14`) para configurar la Wi-Fi.
 
