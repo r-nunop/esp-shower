@@ -21,19 +21,19 @@ La política tiene una condición: **la placa tiene que poder responder en todo 
 - **Máquina de estados a 1 s en reposo:** no hay nada que controlar. La espera se hace sobre la cola de comandos, así que una orden se atiende al momento y no al cabo de un segundo.
 - **Frecuencia dinámica y light sleep:** con la gestión de energía de ESP-IDF (`CONFIG_PM_ENABLE`), la CPU baja a 40 MHz cuando no tiene trabajo. En REPOSO, además, el chip entra solo en light sleep entre tareas. El light sleep se desactiva en las fases activas para no interferir con el control del calentador ni con los relés. Se puede quitar con `CONFIG_SHOWER_LIGHT_SLEEP` en menuconfig.
 - **OTA:** durante la descarga se bloquea el light sleep (`ESP_PM_NO_LIGHT_SLEEP`) para que no vaya más lenta.
-- **Sensor de turbidez:** va siempre alimentado, porque en la placa de extensión V1.0 los MOSFET del puerto B no están conectados. Solo se mide al final de FILTRADO.
+- **Sensor de turbidez:** va siempre alimentado desde los 5 V del DevKit. Solo se mide al final de FILTRADO.
 
 ## Por qué no deep sleep ni "Wi-Fi solo al transmitir"
 
 1. **Hay que responder siempre.** Un RPC de ThingsBoard solo llega si la sesión MQTT está abierta. En deep sleep, o con la Wi-Fi apagada, cada despertar cuesta varios segundos (Wi-Fi, TLS y MQTT), y los RPC enviados mientras dormía se pierden.
-2. **Seguridad.** En deep sleep los GPIO se reinician si no se fijan uno a uno. Los relés de la placa de extensión podrían cambiar de estado y habría que volver a configurar el MCP23017 en cada despertar.
+2. **Relés.** En deep sleep los GPIO se reinician y los relés, activos en alto, quedan apagados (ya no hay MCP que reconfigurar), así que esto ya no es un motivo para evitarlo; los otros dos sí.
 3. **La pantalla táctil** también tiene que poder despertar el sistema.
 
 El light sleep con modem sleep da la mayor parte del ahorro sin perder la conexión.
 
 ## Consumo estimado del ESP32
 
-**Son estimaciones del datasheet del ESP32 y de la guía de bajo consumo de Espressif, no medidas.** No incluyen el resto de la placa (reguladores, LEDs, sensores, placa de extensión).
+**Son estimaciones del datasheet del ESP32 y de la guía de bajo consumo de Espressif, no medidas.** No incluyen el resto de la placa (reguladores, LEDs, sensores).
 
 | Modo | Corriente del ESP32 |
 |---|---|
@@ -53,13 +53,12 @@ Antes, en REPOSO el ESP32 estaba siempre en modem sleep a 160 MHz. Con esta pol�
 | Bobina del relé SRD-12VDC-SL-C | 12 V | 30 mA | 0,36 W | Datasheet de Songle. |
 | Bomba | 12 V | 0,25 A | 3 W | |
 | Válvula | 12 V | ≤0,17 A | ≤2 W | Solo unos segundos al abrir o cerrar. |
-| Relés HFD4/5 de la extensión | 5 V | ≈28 mA cada uno | ≈0,14 W cada uno | Por confirmar. |
-| Relé Gravity | 5 V | ≈72 mA | ≈0,36 W | Por confirmar. |
+| Relés SRD-05VDC del módulo | 5 V | ≈72 mA cada uno | ≈0,36 W cada uno | Datasheet de Songle. |
 | Sensor de turbidez SEN0189 | 5 V | ≤40 mA | ≤0,2 W | Wiki de DFRobot. |
 | Sensor de nivel SEN0204 | 5 V | 5 mA | 0,025 W | Wiki de DFRobot. |
 | Pantalla | 3,3 V | Por medir | Por medir | |
 
-- El calentador es alrededor del 96 % de la potencia de las cargas de 12 V: 120 W de unos 125 W. El adaptador de 12 V auxiliar (bobina, bomba y válvula) carga menos de 0,5 A.
+- El calentador es alrededor del 96 % de la potencia de las cargas de 12 V: 120 W de unos 125 W. La fuente de 12 V y 2 A (bobina del relé de 10 A, bomba y válvula) carga menos de 0,5 A.
 - **Energía para calentar el agua**: E = 4186 J/(kg·°C) × litros × ΔT. Subir 1 L de 20 a 38 °C cuesta 75,3 kJ ≈ 20,9 Wh, unos 10,5 min a 120 W sin pérdidas. Con `TIMEOUT_PRECALENT_MS` (25 min) caben como máximo unos 2,4 L. Desde una batería de 12 V, 25 min a 120 W son 50 Wh ≈ 4,2 Ah.
 
 ### Cómo medirlo

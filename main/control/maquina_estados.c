@@ -211,8 +211,8 @@ static void guardar_instantanea(const lecturas_t *l)
 static void fsm_task(void *arg)
 {
     // Si esta tarea se cuelga, el watchdog reinicia el chip (CONFIG_ESP_TASK_WDT_PANIC).
-    // Los relés del MCP23017 mantienen su estado hasta que actuadores_init() los vuelve
-    // a escribir al arrancar.
+    // Tras el reinicio los GPIO vuelven a estar sin nivel y los relés, activos en alto,
+    // quedan apagados hasta actuadores_init().
     ESP_ERROR_CHECK_WITHOUT_ABORT(esp_task_wdt_add(NULL));
 
     for (;;) {
@@ -229,7 +229,6 @@ static void fsm_task(void *arg)
 
         ejecutar_estado(&l);
         aplicar_actuadores();
-        actuadores_refrescar();
         if (!actuadores_ok() && estado != EST_ERROR) ir_a(EST_ERROR, ERR_ACTUADORES);
 
         pantalla_actualizar(estado, &l, t_obj, error_actual, calentador_on, filtro_saturado);

@@ -27,22 +27,25 @@
 #define TACTIL_MIRROR_X       0
 #define TACTIL_MIRROR_Y       0
 
-// Placa de extensión
-#define PIN_I2C_SDA           GPIO_NUM_32
-#define PIN_I2C_SCL           GPIO_NUM_33
-#define MCP_RELE_BOMBA        0     // relé 1 (GPA0), bomba del depósito
-#define MCP_RELE_CALENTADOR   1     // relé 2 (GPA1), activa el módulo de relé de 10 A (SRD-12VDC-SL-C)
-// Bomba de la bandeja al depósito 2, relé 3 (GPA2). 0 si la bandeja vacía por gravedad
+// Módulo de 4 relés de 5 V (SRD-05VDC-SL-C con optoacoplador), cada IN directo a un GPIO.
+// Por qué estos pines:
+// - GPIO32 y GPIO33 quedan libres al quitar el I2C de la placa de extensión.
+// - GPIO16 y GPIO17 sirven en el módulo WROOM; en un WROVER los ocupa la PSRAM.
+// - Ningún relé va en un pin de arranque (0, 2, 5, 12, 15). Al arrancar o tras un reinicio
+//   los GPIO quedan sin nivel y, con disparo por nivel alto, los relés quedan apagados.
+#define PIN_RELE_BOMBA        GPIO_NUM_32   // IN1, relé 1: bomba del depósito
+#define PIN_RELE_CALENTADOR   GPIO_NUM_33   // IN2, relé 2: activa el módulo de relé de 10 A (SRD-12VDC-SL-C)
+#define PIN_RELE_VALVULA      GPIO_NUM_16   // IN3, relé 3: válvula motorizada. Activado = abierta
+// Relé 4: bomba de la bandeja al depósito 2. 0 si la bandeja vacía por gravedad
 #define USAR_BOMBA_BANDEJA    0
-#define MCP_RELE_BANDEJA      2
-#define MCP_BIT_BUZZER        4     // GPA4 (conector J11), activo en alto
-// Relé Gravity DFR0017 de la válvula motorizada, en GPA5 (conector J11). Activo en alto
-#define MCP_RELE_VALVULA      5
-#define VALVULA_NIVEL_ON      1
+#define PIN_RELE_BANDEJA      GPIO_NUM_17   // IN4
+// Jumpers S1-S4 del módulo en «High»: cada relé se activa con nivel alto en su IN
+#define RELE_NIVEL_ON         1
+// Buzzer activo, directo al GPIO
+#define PIN_BUZZER            GPIO_NUM_14
+#define BUZZER_NIVEL_ON       1
 // Tiempo que tarda la válvula en abrir. Provisional: cronometrarla
 #define VALVULA_T_APERTURA_MS 8000
-// Sin comprobar: probarlo con la placa antes de conectar el calentador
-#define RELE_EXT_NIVEL_ON     1
 
 #define PIN_ONEWIRE    GPIO_NUM_19
 #define NIVEL_VALOR_CON_AGUA  1
@@ -57,8 +60,12 @@
 // Tiempo seguido sin lectura válida al calentar antes de dar error del sensor
 #define TEMP_GRACIA_MS        5000
 
-#define TURBIDEZ_CANAL_ADS    0     // AIN0, sin divisor: el ADS mide a ±6,144 V
-// Voltios del sensor, del datasheet. Hay que calibrarlo con el sensor real: con agua limpia da más tensión
+// Sensor de turbidez en GPIO34: es del ADC1 (el ADC2 lo comparte el Wi-Fi) y solo de entrada.
+// Divisor 10k/10k porque el SEN0189 da hasta unos 4,5 V y el ADC con atenuación de 12 dB
+// solo mide bien entre 150 y 2450 mV (documentación de ESP-IDF): 4,5 V / 2 = 2,25 V.
+#define PIN_TURBIDEZ          GPIO_NUM_34
+#define TURBIDEZ_FACTOR_DIVISOR 2.0f
+// Voltios del sensor (antes del divisor), del datasheet. Hay que calibrarlo con el sensor real: con agua limpia da más tensión
 #define TURBIDEZ_V_LIMPIA     4.2f
 #define TURBIDEZ_V_TURBIA     2.5f
 #define TURBIDEZ_MUESTRAS     8
