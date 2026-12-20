@@ -22,10 +22,17 @@
 #define PIN_TACTIL_IRQ        GPIO_NUM_13    // T_IRQ, baja al tocar
 // Sin comprobar con la pantalla: si los colores salen invertidos o cambiados, tocar esto
 #define PANTALLA_INVERTIR_COLOR false
-// Sin comprobar: si el toque sale en otro sitio, probar a cambiar estos tres
+// A 0: la calibración (ejes, sentido y escala) se hace en el callback process_coordinates de pantalla.c
 #define TACTIL_SWAP_XY        0
 #define TACTIL_MIRROR_X       0
 #define TACTIL_MIRROR_Y       0
+// Valores medidos el 20/12 tocando las esquinas; la x del táctil es la altura (invertida) y la y es el ancho
+#define TACTIL_X_ARRIBA       290
+#define TACTIL_X_ABAJO        22
+#define TACTIL_Y_IZQ          60
+#define TACTIL_Y_DER          420
+// 1: saca por log las coordenadas de cada toque, antes y después de calibrar, para recalibrar el táctil
+#define TACTIL_DEBUG          0
 
 // Módulo de 4 relés de 5 V (SRD-05VDC-SL-C con optoacoplador), cada IN directo a un GPIO.
 // Por qué estos pines:

@@ -43,7 +43,7 @@ El firmware corre en un ESP32 con ESP-IDF y FreeRTOS. Se comunica con ThingsBoar
 | Buzzer | — | — | 1 | Avisos sonoros | Pendiente |
 | Fuente de 12 V y 15 A | — | — | 1 | Alimentación del calentador | Pendiente |
 | Fuente de 12 V y 2 A, con adaptador de jack | — | — | 1 | Bomba, válvula y bobina del relé de 10 A | Pendiente |
-| Regleta o clema | — | — | 1 | Unión de los − de 12 V | Pendiente |
+| Protoboard para los 12 V | — | — | 1 | Raíles de 12 V, aparte de la lógica | Pendiente |
 | Cargador USB de 5 V y 2 A | — | — | 1 | ESP32, módulo de relés y sensores de 5 V | Pendiente |
 
 La placa de extensión STEMinds V1.0 (MCP23017 + ADS1115) y el relé Gravity DFR0017 ya no se usan (ver 9.2).
@@ -208,6 +208,8 @@ Las pantallas se dibujan desde el ESP32 con LVGL ([pantalla.c](main/pantalla/pan
 
 **−** y **+** cambian la temperatura objetivo de 0,5 en 0,5 °C, pero no se aplica hasta pulsar **Aplicar**. Un LED pequeño junto a Aplicar indica que hay un cambio sin aplicar, y a los 15 s sin pulsar se descarta. Iniciar, Detener y Reiniciar mandan las mismas órdenes que los RPC de ThingsBoard. En REPOSO, tras un minuto sin tocarla, la pantalla se apaga y deja dormir al chip; un toque (T_IRQ) la vuelve a encender.
 
+El táctil se calibra en el callback process_coordinates de pantalla.c con los valores TACTIL_* de config.h, medidos tocando las cuatro esquinas. Para recalibrar, poner TACTIL_DEBUG a 1 y leer el log.
+
 #### Tareas de FreeRTOS
 
 | Tarea | Prioridad | Cuándo existe | Qué hace |
@@ -270,7 +272,7 @@ Diagrama de conexiones provisional; el esquema eléctrico definitivo del montaje
 Hay tres alimentaciones:
 
 - **Cargador USB de 5 V y 2 A**: alimenta el DevKit. Del DevKit salen 3,3 V a la pantalla y al DS18B20, y 5 V (pin 5V) al DC+ del módulo de relés y a los sensores de nivel y turbidez.
-- **Fuente de 12 V y 2 A**: va, por el adaptador de jack, a los COM de los relés 1, 2 y 3. Su − va a una regleta, junto con el − de la bomba, el común de la válvula y el DC− del módulo de 10 A. No hace falta unir el − de 12 V con el GND del DevKit: los relés aíslan los dos lados.
+- **Fuente de 12 V y 2 A**: llega por el adaptador de jack. Su − va a una protoboard aparte, solo para los 12 V y separada de la de la lógica. El raíl + va a los COM de los relés 1, 2 y 3. El raíl − va al − de la bomba, al común de la válvula y al DC− del módulo de relé de 10 A. No hace falta unir el − de 12 V con el GND del DevKit: los relés aíslan los dos lados. Por la protoboard pasan menos de 0,5 A (bomba 0,25 A, válvula unos 0,17 A y la bobina del relé de 10 A). El circuito del calentador (unos 10 A) nunca pasa por la protoboard: va con cable grueso y bornas de tornillo, de su fuente al fusible, al relé de 10 A y al calentador.
 - **Fuente independiente de 12 V y 15 A**: solo el calentador, protegido por el fusible de su clavija de mechero.
 
 Cada bobina SRD-05VDC del módulo de relés gasta unos 0,36 W (≈ 72 mA a 5 V), según el datasheet de Songle.
@@ -566,7 +568,7 @@ Pendiente:
 | Buzzer | 1 | ND | ND | ND | ND |
 | Fuente de 12 V y 15 A | 1 | ND | ND | ND | ND |
 | Fuente de 12 V y 2 A | 1 | ND | ND | ND | ND |
-| Regleta o clema | 1 | ND | ND | ND | ND |
+| Protoboard para los 12 V | 1 | ND | ND | ND | ND |
 | Cargador USB de 5 V y 2 A | 1 | ND | ND | ND | ND |
 | **Total** | | | | **ND** | **ND** |
 
