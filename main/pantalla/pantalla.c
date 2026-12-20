@@ -302,6 +302,27 @@ static void encender(void)
 
 // Inicialización
 
+// Se llama con cada toque, antes de aplicar swap_xy y mirror_x/y (que están a 0).
+// Pasa las coordenadas del táctil a las de la pantalla en vertical con los valores medidos
+// en config.h: la x del táctil da la altura (invertida) y la y da el ancho.
+static void procesar_toque(esp_lcd_touch_handle_t tp, uint16_t *x, uint16_t *y,
+                           uint16_t *strength, uint8_t *point_num, uint8_t max_point_num)
+{
+    for (int i = 0; i < *point_num; i++) {
+        int32_t px = ((int32_t)y[i] - TACTIL_Y_IZQ) * (PANTALLA_ANCHO - 1) / (TACTIL_Y_DER - TACTIL_Y_IZQ);
+        int32_t py = (TACTIL_X_ARRIBA - (int32_t)x[i]) * (PANTALLA_ALTO - 1) / (TACTIL_X_ARRIBA - TACTIL_X_ABAJO);
+        if (px < 0) px = 0;
+        if (px > PANTALLA_ANCHO - 1) px = PANTALLA_ANCHO - 1;
+        if (py < 0) py = 0;
+        if (py > PANTALLA_ALTO - 1) py = PANTALLA_ALTO - 1;
+#if TACTIL_DEBUG
+        ESP_LOGI(TAG, "TACTIL x=%d y=%d -> x=%d y=%d", x[i], y[i], (int)px, (int)py);
+#endif
+        x[i] = (uint16_t)px;
+        y[i] = (uint16_t)py;
+    }
+}
+
 static esp_err_t iniciar_hardware(esp_lcd_panel_io_handle_t *io, esp_lcd_panel_handle_t *panel,
                                   esp_lcd_touch_handle_t *tactil)
 {
@@ -363,6 +384,7 @@ static esp_err_t iniciar_hardware(esp_lcd_panel_io_handle_t *io, esp_lcd_panel_h
             .mirror_x = TACTIL_MIRROR_X,
             .mirror_y = TACTIL_MIRROR_Y,
         },
+        .process_coordinates = procesar_toque,
     };
     return esp_lcd_touch_new_spi_xpt2046(tp_io, &tp_cfg, tactil);
 }
