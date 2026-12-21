@@ -1,6 +1,6 @@
 {
   "type": "ALARM",
-  "name": "Filtro saturado",
+  "name": "Agua turbia",
   "debugSettings": {
     "failuresEnabled": true,
     "allEnabled": false,
@@ -46,7 +46,7 @@
           },
           "schedule": null
         },
-        "alarmDetails": "La turbidez del agua usada ha superado el 60 %: hay que cambiar o limpiar el filtro.",
+        "alarmDetails": "El agua filtrada está turbia (turbidez por encima del 60 %). Limpia o cambia el filtro antes de seguir usando la ducha.",
         "dashboardId": null
       }
     },

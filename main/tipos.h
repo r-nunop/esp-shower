@@ -35,7 +35,9 @@ typedef enum {
     CMD_SET_TEMP,
     CMD_RESET,
     CMD_SET_CADENCIA,
-    CMD_OTA
+    CMD_OTA,
+    CMD_SIM_TURBIDEZ,
+    CMD_SIM_SOBRETEMP
 } cmd_tipo_t;
 
 typedef struct {

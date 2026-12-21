@@ -35,6 +35,12 @@ static float turbidez_v = 0.0f;
 static float turbidez_pct = 0.0f;
 static bool turbidez_valida = false;
 
+// Simulaciones para la demo, se activan por RPC desde el panel.
+// turbidez_simulada < 0 significa que se usa el sensor de verdad
+static float turbidez_simulada = -1.0f;
+static bool sobretemp_simulada = false;
+static bool publicar_ya = false;
+
 // Copia de los últimos datos para que la tarea de telemetría los publique
 // sin que la FSM tenga que tocar la red (la red puede bloquearse).
 typedef struct {
@@ -78,6 +84,10 @@ static lecturas_t leer_sensores(void)
 {
     lecturas_t l = {0};
     l.temp_valida = sensor_temp_get(&l.temp_c);
+    if (sobretemp_simulada) {
+        l.temp_c = SIM_TEMP_C;
+        l.temp_valida = true;
+    }
     l.turbidez_v = turbidez_v;
     l.turbidez_pct = turbidez_pct;
     l.turbidez_valida = turbidez_valida;
@@ -85,7 +95,22 @@ static lecturas_t leer_sensores(void)
     return l;
 }
 
-static void procesar_comando(const comando_t *c, const lecturas_t *l)
+static void medir_turbidez(void)
+{
+    if (turbidez_simulada >= 0.0f) {
+        turbidez_pct = turbidez_simulada;
+        // Tensión que daría el sensor con esa turbidez (la recta de sensor_turbidez.c al revés)
+        turbidez_v = TURBIDEZ_V_LIMPIA - turbidez_pct * (TURBIDEZ_V_LIMPIA - TURBIDEZ_V_TURBIA) / 100.0f;
+    } else if (!sensor_turbidez_leer(&turbidez_v, &turbidez_pct)) {
+        ESP_LOGW(TAG, "Turbidez no disponible: se mantiene el ultimo veredicto");
+        return;
+    }
+    turbidez_valida = true;
+    filtro_saturado = turbidez_pct > UMBRAL_TURBIDEZ_PCT;
+    if (filtro_saturado) avisos_lanzar(AVISO_FILTRO_SATURADO);
+}
+
+static void procesar_comando(const comando_t *c, lecturas_t *l)
 {
     switch (c->tipo) {
     case CMD_INICIAR:
@@ -101,7 +126,13 @@ static void procesar_comando(const comando_t *c, const lecturas_t *l)
         if (c->valor >= TEMP_MIN_C && c->valor <= TEMP_MAX_C) t_obj = c->valor;
         break;
     case CMD_RESET:
-        if (estado == EST_ERROR) ir_a(EST_REPOSO, ERR_NINGUNO);
+        if (estado == EST_ERROR) {
+            // Si el error era simulado se vuelve a la temperatura real, si no la
+            // seguridad lo volvería a detectar en este mismo ciclo
+            sobretemp_simulada = false;
+            l->temp_valida = sensor_temp_get(&l->temp_c);
+            ir_a(EST_REPOSO, ERR_NINGUNO);
+        }
         break;
     case CMD_SET_CADENCIA:
         if (c->valor >= 1.0f && c->valor <= CADENCIA_MAX_S) {
@@ -111,6 +142,25 @@ static void procesar_comando(const comando_t *c, const lecturas_t *l)
         break;
     case CMD_OTA:
         ota_lanzar();
+        break;
+    case CMD_SIM_TURBIDEZ:
+        // Valor negativo = volver al sensor. Si no, se mide ya sin esperar al FILTRADO
+        if (c->valor > 100.0f) break;
+        turbidez_simulada = c->valor;
+        if (turbidez_simulada >= 0.0f) {
+            medir_turbidez();
+            l->turbidez_v = turbidez_v;
+            l->turbidez_pct = turbidez_pct;
+            l->turbidez_valida = true;
+            publicar_ya = true;
+        }
+        break;
+    case CMD_SIM_SOBRETEMP:
+        // Se finge que el agua está a SIM_TEMP_C y salta la seguridad igual que con
+        // un sobrecalentamiento real. Se quita con el Reset
+        sobretemp_simulada = true;
+        l->temp_c = SIM_TEMP_C;
+        l->temp_valida = true;
         break;
     }
 }
@@ -169,13 +219,7 @@ static void ejecutar_estado(const lecturas_t *l)
 
     case EST_FILTRADO:
         if (en_estado_ms() > FILTRADO_MS) {
-            if (sensor_turbidez_leer(&turbidez_v, &turbidez_pct)) {
-                turbidez_valida = true;
-                filtro_saturado = turbidez_pct > UMBRAL_TURBIDEZ_PCT;
-                if (filtro_saturado) avisos_lanzar(AVISO_FILTRO_SATURADO);
-            } else {
-                ESP_LOGW(TAG, "Turbidez no disponible: se mantiene el ultimo veredicto");
-            }
+            medir_turbidez();
             ir_a(EST_REPOSO, ERR_NINGUNO);
         }
         break;
@@ -235,7 +279,8 @@ static void fsm_task(void *arg)
         avisos_update();
 
         guardar_instantanea(&l);
-        if (estado != anterior) avisar_telemetria();
+        if (estado != anterior || publicar_ya) avisar_telemetria();
+        publicar_ya = false;
         energia_modo_reposo(estado == EST_REPOSO);
         sensor_temp_modo_reposo(estado == EST_REPOSO);
         esp_task_wdt_reset();

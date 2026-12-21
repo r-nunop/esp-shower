@@ -2128,7 +2128,7 @@
                 {
                   "name": "filtro_saturado",
                   "type": "timeseries",
-                  "label": "Filtro saturado",
+                  "label": "Agua turbia",
                   "color": "#2196f3",
                   "settings": {},
                   "usePostProcessing": true,
@@ -2206,7 +2206,7 @@
               }
             }
           },
-          "title": "Filtro saturado",
+          "title": "Agua turbia",
           "dropShadow": true,
           "enableFullscreen": false,
           "titleStyle": {
@@ -2257,6 +2257,150 @@
         "row": 0,
         "col": 0,
         "id": "a1c0de01-5b0c-4c3e-9a11-000000000002"
+      },
+      "a1c0de01-5b0c-4c3e-9a11-000000000020": {
+        "typeFullFqn": "system.control_widgets.rpcbutton",
+        "type": "rpc",
+        "sizeX": 4,
+        "sizeY": 2,
+        "config": {
+          "targetDeviceAliases": [],
+          "showTitle": false,
+          "backgroundColor": "#fff",
+          "color": "rgba(0, 0, 0, 0.87)",
+          "padding": "0px",
+          "settings": {
+            "requestTimeout": 5000,
+            "oneWayElseTwoWay": false,
+            "buttonText": "Simular agua turbia (85 %)",
+            "styleButton": {
+              "isRaised": true,
+              "isPrimary": false,
+              "bgColor": null,
+              "textColor": null
+            },
+            "methodName": "simularTurbidez",
+            "methodParams": "85",
+            "title": "",
+            "showError": true,
+            "requestPersistent": false,
+            "persistentPollingInterval": 5000
+          },
+          "title": "Simular agua turbia (85 %)",
+          "dropShadow": true,
+          "enableFullscreen": false,
+          "widgetStyle": {},
+          "titleStyle": {
+            "fontSize": "16px",
+            "fontWeight": 400
+          },
+          "showLegend": false,
+          "actions": {},
+          "targetDevice": {
+            "type": "entity",
+            "entityAliasId": "d088c788-bfcb-4e4a-9f73-15f3ef4dc990"
+          },
+          "datasources": []
+        },
+        "row": 0,
+        "col": 0,
+        "id": "a1c0de01-5b0c-4c3e-9a11-000000000020"
+      },
+      "a1c0de01-5b0c-4c3e-9a11-000000000021": {
+        "typeFullFqn": "system.control_widgets.rpcbutton",
+        "type": "rpc",
+        "sizeX": 4,
+        "sizeY": 2,
+        "config": {
+          "targetDeviceAliases": [],
+          "showTitle": false,
+          "backgroundColor": "#fff",
+          "color": "rgba(0, 0, 0, 0.87)",
+          "padding": "0px",
+          "settings": {
+            "requestTimeout": 5000,
+            "oneWayElseTwoWay": false,
+            "buttonText": "Simular agua limpia (10 %)",
+            "styleButton": {
+              "isRaised": true,
+              "isPrimary": false,
+              "bgColor": null,
+              "textColor": null
+            },
+            "methodName": "simularTurbidez",
+            "methodParams": "10",
+            "title": "",
+            "showError": true,
+            "requestPersistent": false,
+            "persistentPollingInterval": 5000
+          },
+          "title": "Simular agua limpia (10 %)",
+          "dropShadow": true,
+          "enableFullscreen": false,
+          "widgetStyle": {},
+          "titleStyle": {
+            "fontSize": "16px",
+            "fontWeight": 400
+          },
+          "showLegend": false,
+          "actions": {},
+          "targetDevice": {
+            "type": "entity",
+            "entityAliasId": "d088c788-bfcb-4e4a-9f73-15f3ef4dc990"
+          },
+          "datasources": []
+        },
+        "row": 0,
+        "col": 0,
+        "id": "a1c0de01-5b0c-4c3e-9a11-000000000021"
+      },
+      "a1c0de01-5b0c-4c3e-9a11-000000000022": {
+        "typeFullFqn": "system.control_widgets.rpcbutton",
+        "type": "rpc",
+        "sizeX": 4,
+        "sizeY": 2,
+        "config": {
+          "targetDeviceAliases": [],
+          "showTitle": false,
+          "backgroundColor": "#fff",
+          "color": "rgba(0, 0, 0, 0.87)",
+          "padding": "0px",
+          "settings": {
+            "requestTimeout": 5000,
+            "oneWayElseTwoWay": false,
+            "buttonText": "Simular sobretemperatura",
+            "styleButton": {
+              "isRaised": true,
+              "isPrimary": false,
+              "bgColor": null,
+              "textColor": null
+            },
+            "methodName": "simularSobretemp",
+            "methodParams": "{}",
+            "title": "",
+            "showError": true,
+            "requestPersistent": false,
+            "persistentPollingInterval": 5000
+          },
+          "title": "Simular sobretemperatura",
+          "dropShadow": true,
+          "enableFullscreen": false,
+          "widgetStyle": {},
+          "titleStyle": {
+            "fontSize": "16px",
+            "fontWeight": 400
+          },
+          "showLegend": false,
+          "actions": {},
+          "targetDevice": {
+            "type": "entity",
+            "entityAliasId": "d088c788-bfcb-4e4a-9f73-15f3ef4dc990"
+          },
+          "datasources": []
+        },
+        "row": 0,
+        "col": 0,
+        "id": "a1c0de01-5b0c-4c3e-9a11-000000000022"
       }
     },
     "states": {
@@ -2377,7 +2521,7 @@
                 "col": 0
               },
               "5ed70f29-0779-4c43-a3f7-2bfa70b7f32c": {
-                "sizeX": 6,
+                "sizeX": 12,
                 "sizeY": 3,
                 "row": 0,
                 "col": 12
@@ -2391,8 +2535,26 @@
               "9b08b4a7-7a8f-4428-85e4-6b3afe55ef86": {
                 "sizeX": 24,
                 "sizeY": 6,
+                "row": 9,
+                "col": 0
+              },
+              "a1c0de01-5b0c-4c3e-9a11-000000000020": {
+                "sizeX": 8,
+                "sizeY": 3,
                 "row": 6,
                 "col": 0
+              },
+              "a1c0de01-5b0c-4c3e-9a11-000000000021": {
+                "sizeX": 8,
+                "sizeY": 3,
+                "row": 6,
+                "col": 8
+              },
+              "a1c0de01-5b0c-4c3e-9a11-000000000022": {
+                "sizeX": 8,
+                "sizeY": 3,
+                "row": 6,
+                "col": 16
               }
             }
           }

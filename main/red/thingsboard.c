@@ -77,6 +77,8 @@ static void procesar_rpc(const char *req_id, const char *data, int data_len)
         else if (strcmp(m, RPC_OTA) == 0)            { cmd.tipo = CMD_OTA;          valido = true; }
         else if (strcmp(m, RPC_SET_TEMP) == 0)       { cmd.tipo = CMD_SET_TEMP;     valido = true; necesita_num = true; }
         else if (strcmp(m, RPC_SET_CADENCIA) == 0)   { cmd.tipo = CMD_SET_CADENCIA; valido = true; necesita_num = true; }
+        else if (strcmp(m, RPC_SIM_TURBIDEZ) == 0)   { cmd.tipo = CMD_SIM_TURBIDEZ; valido = true; necesita_num = true; }
+        else if (strcmp(m, RPC_SIM_SOBRETEMP) == 0)  { cmd.tipo = CMD_SIM_SOBRETEMP; valido = true; }
     }
 
     if (valido && necesita_num) {

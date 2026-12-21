@@ -95,6 +95,11 @@
 #define RPC_RESET             "reset"
 #define RPC_SET_CADENCIA      "setCadencia"
 #define RPC_OTA               "startOTA"
+// Solo para la demo: en la maqueta el sensor de turbidez no llega a tocar el agua
+#define RPC_SIM_TURBIDEZ      "simularTurbidez"
+#define RPC_SIM_SOBRETEMP     "simularSobretemp"
+// Temperatura que se finge al simular la sobretemperatura, tiene que pasar de TEMP_SEGURIDAD_C
+#define SIM_TEMP_C            60.0f
 
 #define AP_SSID               "ESP32_SBC26M14"
 #define AP_CANAL              6
