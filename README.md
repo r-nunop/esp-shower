@@ -22,9 +22,30 @@ El firmware corre en un ESP32 con ESP-IDF y FreeRTOS. Se comunica con ThingsBoar
 
 ## 3. Prototipo final
 
-![Montaje real del prototipo](documents/img/prototipo.jpg)
+![Prototipo terminado, vista frontal](documents/img/montaje/03_frontal.jpg)
 
-*Pendiente: foto del montaje con el ESP32 DevKit y el módulo de 4 relés.*
+El prototipo es un armario de madera de tres niveles, que imita el recorrido del agua de arriba abajo:
+
+- **Arriba, el depósito:** la bomba sumergible, el calentador de inmersión y la sonda DS18B20. El sensor de nivel va pegado por fuera del recipiente. El depósito se apoya en un marco impreso en 3D, sobre una balda sujeta con una escuadra también impresa en 3D.
+- **En medio, la ducha:** el agua sale por la alcachofa impresa en 3D y cae en la bandeja, que desagua por gravedad por un agujero.
+- **Abajo, el filtro:** el agua de la bandeja llega a una botella con el sensor de turbidez, que mide si el filtro está saturado.
+- **En un lateral:** la pantalla táctil y el buzzer, y el relé de 10 A con la fuente del calentador.
+- **Detrás:** la válvula motorizada y una caja con toda la electrónica, separada en dos zonas, la de 12 V arriba y la de control abajo. Así los cables de potencia no se cruzan con los de señal.
+
+### 3.1. Proceso de montaje
+
+<table>
+  <tr>
+    <td align="center"><img src="documents/img/montaje/01_estructura.jpg" width="250"><br>1. Estructura</td>
+    <td align="center"><img src="documents/img/montaje/02_armario.jpg" width="250"><br>2. Armario montado</td>
+    <td align="center"><img src="documents/img/montaje/03_frontal.jpg" width="250"><br>3. Prototipo terminado</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="documents/img/montaje/04_lateral.jpg" width="250"><br>4. Lateral: pantalla, buzzer y calentador</td>
+    <td align="center"><img src="documents/img/montaje/05_trasera.jpg" width="250"><br>5. Parte de atrás</td>
+    <td align="center"><img src="documents/img/montaje/06_caja_electronica.jpg" width="250"><br>6. Caja de la electrónica</td>
+  </tr>
+</table>
 
 ## 4. Lista de componentes (Bill of Materials, BOM)
 
@@ -550,7 +571,7 @@ Pendiente:
 - Comprobar los colores de la pantalla (`PANTALLA_INVERTIR_COLOR`). La táctil ya está calibrada (20/12).
 - Cronometrar la apertura de la válvula y calibrar el sensor de turbidez.
 - Esquema eléctrico del montaje actual.
-- Fotos, capturas y vídeo de la entrega (secciones 3, 6.1, 7, 8.1 y 8.3).
+- Fotos, capturas y vídeo de la entrega (secciones 6.1, 7, 8.1 y 8.3).
 
 ## 10. Coste y dedicación reales
 
