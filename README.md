@@ -221,13 +221,21 @@ Las constantes (pines, tiempos y umbrales) están en [config.h](main/config.h) y
 
 Las pantallas se dibujan desde el ESP32 con LVGL ([pantalla.c](main/pantalla/pantalla.c)). El ESP32 elige la pantalla según el estado:
 
+<table>
+  <tr>
+    <td align="center"><img src="documents/img/pantalla/01_inicio.jpg" width="220"><br>Inicio (REPOSO)</td>
+    <td align="center"><img src="documents/img/pantalla/02_ducha.jpg" width="220"><br>Ducha (en LLENADO)</td>
+    <td align="center"><img src="documents/img/pantalla/03_error.jpg" width="220"><br>Error (depósito no llenado a tiempo)</td>
+  </tr>
+</table>
+
 | Pantalla | Estados | Contenido |
 | --- | --- | --- |
 | Inicio | REPOSO | Botón **Iniciar ducha**. |
-| Ducha | LLENADO a FILTRADO | Mensaje de estado, temperatura del agua con barra, LEDs de nivel bajo, agua lista, calentando y filtro, temperatura objetivo con botones **−** y **+**, **Aplicar** y **Detener**. |
+| Ducha | LLENADO a FILTRADO | Mensaje de estado, temperatura del agua con barra, LEDs de nivel bajo, agua lista, calentando y filtro, temperatura objetivo con botones **−** y **+**, **Aplicar** y **Parar (mantener)**. |
 | Error | ERROR | Causa del error y botón **Reiniciar**. |
 
-**−** y **+** cambian la temperatura objetivo de 0,5 en 0,5 °C, pero no se aplica hasta pulsar **Aplicar**. Un LED pequeño junto a Aplicar indica que hay un cambio sin aplicar, y a los 15 s sin pulsar se descarta. Iniciar, Detener y Reiniciar mandan las mismas órdenes que los RPC de ThingsBoard. En REPOSO, tras un minuto sin tocarla, la pantalla se apaga y deja dormir al chip; un toque (T_IRQ) la vuelve a encender.
+**−** y **+** cambian la temperatura objetivo de 0,5 en 0,5 °C, pero no se aplica hasta pulsar **Aplicar**. Un LED pequeño junto a Aplicar indica que hay un cambio sin aplicar, y a los 15 s sin pulsar se descarta. Iniciar, Parar (mantener) y Reiniciar mandan las mismas órdenes que los RPC de ThingsBoard. Parar (mantener) solo actúa si se mantiene pulsado 1 s (`T_PULSACION_LARGA_MS` en [pantalla.c](main/pantalla/pantalla.c)), porque el ruido del relé del calentador metía toques fantasma. En REPOSO, tras un minuto sin tocarla, la pantalla se apaga y deja dormir al chip; un toque (T_IRQ) la vuelve a encender. Ese toque no pulsa ningún botón, porque se ignora durante 1 s (`T_IGNORAR_TOQUE_US`).
 
 El táctil se calibra en el callback process_coordinates de pantalla.c con los valores TACTIL_* de config.h, medidos tocando las cuatro esquinas. Para recalibrar, poner TACTIL_DEBUG a 1 y leer el log.
 
