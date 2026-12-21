@@ -586,7 +586,6 @@ En ThingsBoard están hechos el panel, las alarmas y el aviso por Telegram, y lo
 Nos falta:
 
 - Pruebas con el montaje, ordenadas por seguridad en la issue [#5](https://github.com/r-nunop/esp-shower/issues/5): lógica sin 12 V; después relés, válvula y bomba con 12 V; y el calentador lo último, solo después de comprobar que los relés se activan con nivel alto (jumpers en «High») y el sensor de nivel.
-- Comprobar los colores de la pantalla (`PANTALLA_INVERTIR_COLOR`). En la foto de la pantalla de ducha la barra de temperatura sale roja y el LED de nivel bajo azul, y habría que ver si son los colores que pusimos en pantalla.c.
 - Cronometrar la apertura de la válvula y calibrar el sensor de turbidez.
 - Esquema eléctrico del montaje actual.
 - Fotos, capturas y vídeo de la entrega (secciones 6.1, 7, 8.1 y 8.3).
