@@ -342,7 +342,7 @@ Tal como están en [config.h](main/config.h):
 | IO17 | Módulo de relés, relé 4 | IN4 | Bomba de la bandeja. Opcional, desactivada con `USAR_BOMBA_BANDEJA 0`: la bandeja vacía por gravedad. El pin se deja apagado |
 | IO14 | Buzzer activo | + | Avisos sonoros. Activo en alto |
 | IO34 | Sensor de turbidez SEN0189 | OUT | ADC1, tras un divisor 10 kΩ / 10 kΩ (el sensor da hasta unos 4,5 V). Pin solo de entrada |
-| IO21 | Sensor de nivel SEN0204 | OUT | Nivel, con divisor de 10 kΩ (lado sensor) y 20 kΩ (a GND) porque el sensor da 5 V. `NIVEL_VALOR_CON_AGUA` por comprobar. |
+| IO21 | Sensor de nivel SEN0204 | OUT | Nivel, con divisor de 10 kΩ (lado sensor) y 20 kΩ (a GND) porque el sensor da 5 V. |
 | IO19 | DS18B20 | DQ | OneWire, con 4,7 kΩ entre datos y 3,3 V |
 | IO18 | Pantalla y táctil | SCK / T_CLK | SPI: reloj |
 | IO23 | Pantalla y táctil | SDI / T_DIN | SPI: datos hacia los periféricos |
@@ -378,18 +378,28 @@ Empezamos con una STEMinds Eduponics Mini, pero se nos averió (regulador de 3,3
 
 ## 7. Casos de uso y vídeos demostrativos
 
-Vídeo general del proyecto: Pendiente
+Vídeo general del proyecto: Pendiente (dura 5:54 y pesa 126 MB, así que no cabe en GitHub).
+
+El vídeo tiene cinco partes:
+
+| Parte | Contenido | Empieza en |
+| --- | --- | :---: |
+| 1 | Montaje | 0:00 |
+| 2 | Electrónica | 1:05 |
+| 3 | Ducha desde la pantalla | 2:40 |
+| 4 | Firmware por dentro | 3:35 |
+| 5 | Control remoto en ThingsBoard | 4:10 |
 
 | ID | Caso de uso | Acción del usuario o evento | Resultado esperado | Vídeo (MM:SS) | Evidencia visual |
 | --- | --- | --- | --- | :---: | --- |
-| CU-01 | Configurar la Wi-Fi desde el portal AP | Conectarse a la red `ESP32_SBC26M14` y enviar el SSID y la contraseña desde el portal. | El portal responde "Credenciales guardadas", la placa se reinicia y se conecta a la Wi-Fi y a ThingsBoard. | Pendiente | Pendiente |
-| CU-02 | Ducha completa desde la pantalla | Pulsar **Iniciar ducha** con el depósito lleno. | PRECALENTAMIENTO hasta la temperatura objetivo, aviso de agua lista, DUCHA con la válvula abierta y la bomba en marcha, FILTRADO y vuelta a REPOSO. | Pendiente | Pendiente |
-| CU-03 | Iniciar y fijar la temperatura desde ThingsBoard | RPC `setTemperatura` e `iniciar` desde el panel. | La temperatura objetivo cambia y empieza la ducha; el panel muestra el estado y la temperatura. | Pendiente | Sí: [captura del panel](documents/thingsboard/panel_s-pockshower.png) |
-| CU-04 | Alarma y aviso por Telegram | Se produce un error, falta agua con la ducha en marcha, el agua pasa de 50 °C o el filtro se satura. | ThingsBoard crea la alarma y llega un mensaje por Telegram. | Pendiente | Sí: [avisos en Telegram](documents/img/telegram.jpg) y [panel en ERROR con la alarma](documents/img/thingsboard_error.png) |
-| CU-05 | Error de seguridad | Quitar la sonda de temperatura o el agua mientras se calienta. | Se pasa a ERROR con todo apagado, suena el aviso y la pantalla muestra la causa hasta `reset`. | Pendiente | Pendiente |
-| CU-06 | Filtro saturado tras la ducha | Terminar una ducha con agua turbia en el depósito 2. | Al final de FILTRADO la turbidez supera el umbral, suena el aviso y se marca `filtro_saturado`. | Pendiente | Pendiente |
-| CU-07 | Actualización OTA | Publicar una versión nueva y lanzar `startOTA` o asignarla desde ThingsBoard. | La placa descarga la versión nueva, se reinicia y envía `fw_state: UPDATED`. | Pendiente | Pendiente |
-| CU-08 | Reposo con light sleep | Dejar la ducha en REPOSO sin tocar la pantalla. | Al minuto se apaga la pantalla, el chip entra en light sleep y sigue respondiendo a los RPC. | Pendiente | Pendiente |
+| CU-01 | Configurar la Wi-Fi desde el portal AP | Conectarse a la red `ESP32_SBC26M14` y enviar el SSID y la contraseña desde el portal. | El portal responde "Credenciales guardadas", la placa se reinicia y se conecta a la Wi-Fi y a ThingsBoard. | No incluido en el vídeo | Pendiente |
+| CU-02 | Ducha completa desde la pantalla | Pulsar **Iniciar ducha** con el depósito lleno. | PRECALENTAMIENTO hasta la temperatura objetivo, aviso de agua lista, DUCHA con la válvula abierta y la bomba en marcha, FILTRADO y vuelta a REPOSO. | 2:40 | Pendiente |
+| CU-03 | Iniciar y fijar la temperatura desde ThingsBoard | RPC `setTemperatura` e `iniciar` desde el panel. | La temperatura objetivo cambia y empieza la ducha; el panel muestra el estado y la temperatura. | 4:10 | Sí: [captura del panel](documents/thingsboard/panel_s-pockshower.png) |
+| CU-04 | Alarma y aviso por Telegram | Se produce un error, falta agua con la ducha en marcha, el agua pasa de 50 °C o el filtro se satura. | ThingsBoard crea la alarma y llega un mensaje por Telegram. | No incluido en el vídeo | Sí: [avisos en Telegram](documents/img/telegram.jpg) y [panel en ERROR con la alarma](documents/img/thingsboard_error.png) |
+| CU-05 | Error de seguridad | Quitar la sonda de temperatura o el agua mientras se calienta. | Se pasa a ERROR con todo apagado, suena el aviso y la pantalla muestra la causa hasta `reset`. | No incluido en el vídeo | Pendiente |
+| CU-06 | Filtro saturado tras la ducha | Terminar una ducha con agua turbia en el depósito 2. | Al final de FILTRADO la turbidez supera el umbral, suena el aviso y se marca `filtro_saturado`. | No incluido en el vídeo | Pendiente |
+| CU-07 | Actualización OTA | Publicar una versión nueva y lanzar `startOTA` o asignarla desde ThingsBoard. | La placa descarga la versión nueva, se reinicia y envía `fw_state: UPDATED`. | No incluido en el vídeo | Pendiente |
+| CU-08 | Reposo con light sleep | Dejar la ducha en REPOSO sin tocar la pantalla. | Al minuto se apaga la pantalla, el chip entra en light sleep y sigue respondiendo a los RPC. | No incluido en el vídeo | Pendiente |
 
 ## 8. EVIDENCIAS sobre implementación de los retos de la asignatura
 
@@ -614,7 +624,7 @@ Hemos provocado los errores 1, 3, 4, 5 y 6 y el aviso de agua turbia. Todos sale
 
 La OTA está en [ota.c](main/red/ota.c) y se lanza desde ThingsBoard. El mismo mecanismo nos funcionó en el Reto 6, pero no la hemos probado con el firmware y el montaje final.
 
-No vamos a hacer más pruebas. Lo que no se ha probado está en la tabla de limitaciones.
+Lo que no se ha probado está en la tabla de limitaciones.
 
 En ThingsBoard están hechos el panel, las alarmas y el aviso por Telegram, y los hemos exportado a [documents/thingsboard](documents/thingsboard).
 

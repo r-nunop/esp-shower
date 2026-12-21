@@ -25,7 +25,7 @@ La política tiene una condición: **la placa tiene que poder responder en todo 
 
 ## Por qué no deep sleep ni "Wi-Fi solo al transmitir"
 
-1. **Hay que responder siempre.** Un RPC de ThingsBoard solo llega si la sesión MQTT está abierta. En deep sleep, o con la Wi-Fi apagada, cada despertar cuesta varios segundos (Wi-Fi, TLS y MQTT), y los RPC enviados mientras dormía se pierden.
+1. **Hay que responder siempre.** Un RPC de ThingsBoard solo llega si la sesión MQTT está abierta. En deep sleep, o con la Wi-Fi apagada, cada despertar cuesta varios segundos (Wi-Fi y MQTT), y los RPC enviados mientras dormía se pierden.
 2. **Relés.** En deep sleep los GPIO se reinician y los relés, activos en alto, quedan apagados (ya no hay MCP que reconfigurar), así que esto ya no es un motivo para evitarlo; los otros dos sí.
 3. **La pantalla táctil** también tiene que poder despertar el sistema.
 
