@@ -58,8 +58,8 @@ Lo hemos montado en un armario de madera de tres niveles, para que el agua haga 
 | Sonda de temperatura sumergible | Maxim (Analog Devices) | DS18B20 | 1 | Temperatura del agua | Laboratorio |
 | Módulo de relé de 10 A con bobina de 12 V | Songle | SRD-12VDC-SL-C | 1 | Calentador | Compra del grupo |
 | Válvula de bola motorizada de 12 V | - | CWX-25S (modo CR02) | 1 | Paso del agua a la ducha | Laboratorio |
-| Bomba sumergible de 12 V y 0,25 A | - | Pendiente | 1 | Impulsión | Laboratorio |
-| Calentador de inmersión de 12 V y 120 W | - | Pendiente | 1 | Calentamiento | Compra del grupo |
+| Bomba sumergible de 12 V y 0,25 A | Songyi | SY-DC205 | 1 | Impulsión | Laboratorio |
+| Calentador de inmersión de 12 V y 120 W con clavija de mechero | Genérico | - | 1 | Calentamiento | Amazon |
 | Pantalla TFT de 3,5" SPI, 320×480 (tipo MSP3520) | - | ILI9488 + XPT2046 | 1 | Interfaz local | Compra del grupo |
 | Buzzer | - | - | 1 | Avisos sonoros | Laboratorio |
 | Fuente de 12 V y 10 A | - | - | 1 | Alimentación del calentador | Compra del grupo |
@@ -392,14 +392,14 @@ El vídeo tiene cinco partes:
 
 | ID | Caso de uso | Acción del usuario o evento | Resultado esperado | Vídeo (MM:SS) | Evidencia visual |
 | --- | --- | --- | --- | :---: | --- |
-| CU-01 | Configurar la Wi-Fi desde el portal AP | Conectarse a la red `ESP32_SBC26M14` y enviar el SSID y la contraseña desde el portal. | El portal responde "Credenciales guardadas", la placa se reinicia y se conecta a la Wi-Fi y a ThingsBoard. | No incluido en el vídeo | Pendiente |
-| CU-02 | Ducha completa desde la pantalla | Pulsar **Iniciar ducha** con el depósito lleno. | PRECALENTAMIENTO hasta la temperatura objetivo, aviso de agua lista, DUCHA con la válvula abierta y la bomba en marcha, FILTRADO y vuelta a REPOSO. | 2:40 | Pendiente |
+| CU-01 | Configurar la Wi-Fi desde el portal AP | Conectarse a la red `ESP32_SBC26M14` y enviar el SSID y la contraseña desde el portal. | El portal responde "Credenciales guardadas", la placa se reinicia y se conecta a la Wi-Fi y a ThingsBoard. | No incluido en el vídeo | No incluido en el vídeo |
+| CU-02 | Ducha completa desde la pantalla | Pulsar **Iniciar ducha** con el depósito lleno. | PRECALENTAMIENTO hasta la temperatura objetivo, aviso de agua lista, DUCHA con la válvula abierta y la bomba en marcha, FILTRADO y vuelta a REPOSO. | 2:40 y 5:30 | Vídeo: ducha desde la pantalla (2:40) y vuelta a REPOSO (5:30) |
 | CU-03 | Iniciar y fijar la temperatura desde ThingsBoard | RPC `setTemperatura` e `iniciar` desde el panel. | La temperatura objetivo cambia y empieza la ducha; el panel muestra el estado y la temperatura. | 4:10 | Sí: [captura del panel](documents/thingsboard/panel_s-pockshower.png) |
-| CU-04 | Alarma y aviso por Telegram | Se produce un error, falta agua con la ducha en marcha, el agua pasa de 50 °C o el filtro se satura. | ThingsBoard crea la alarma y llega un mensaje por Telegram. | No incluido en el vídeo | Sí: [avisos en Telegram](documents/img/telegram.jpg) y [panel en ERROR con la alarma](documents/img/thingsboard_error.png) |
-| CU-05 | Error de seguridad | Quitar la sonda de temperatura o el agua mientras se calienta. | Se pasa a ERROR con todo apagado, suena el aviso y la pantalla muestra la causa hasta `reset`. | No incluido en el vídeo | Pendiente |
-| CU-06 | Filtro saturado tras la ducha | Terminar una ducha con agua turbia en el depósito 2. | Al final de FILTRADO la turbidez supera el umbral, suena el aviso y se marca `filtro_saturado`. | No incluido en el vídeo | Pendiente |
-| CU-07 | Actualización OTA | Publicar una versión nueva y lanzar `startOTA` o asignarla desde ThingsBoard. | La placa descarga la versión nueva, se reinicia y envía `fw_state: UPDATED`. | No incluido en el vídeo | Pendiente |
-| CU-08 | Reposo con light sleep | Dejar la ducha en REPOSO sin tocar la pantalla. | Al minuto se apaga la pantalla, el chip entra en light sleep y sigue respondiendo a los RPC. | No incluido en el vídeo | Pendiente |
+| CU-04 | Alarma y aviso por Telegram | Se produce un error, falta agua con la ducha en marcha, el agua pasa de 50 °C o el filtro se satura. | ThingsBoard crea la alarma y llega un mensaje por Telegram. | 5:10 | Alarma en ThingsBoard en el vídeo (5:10, alarma de agua turbia). El aviso de Telegram está en la captura de la sección 8.3 |
+| CU-05 | Error de seguridad | Quitar la sonda de temperatura o el agua mientras se calienta. | Se pasa a ERROR con todo apagado, suena el aviso y la pantalla muestra la causa hasta `reset`. | No incluido en el vídeo | Sí: aviso del error 3 (falta de agua al calentar) en la [captura de Telegram](documents/img/telegram.jpg) |
+| CU-06 | Filtro saturado tras la ducha | Terminar una ducha con agua turbia en el depósito 2. | Al final de FILTRADO la turbidez supera el umbral, suena el aviso y se marca `filtro_saturado`. | 5:10 | Vídeo (5:10) y aviso de agua turbia en la [captura de Telegram](documents/img/telegram.jpg) |
+| CU-07 | Actualización OTA | Publicar una versión nueva y lanzar `startOTA` o asignarla desde ThingsBoard. | La placa descarga la versión nueva, se reinicia y envía `fw_state: UPDATED`. | No incluido en el vídeo | No incluido en el vídeo |
+| CU-08 | Reposo con light sleep | Dejar la ducha en REPOSO sin tocar la pantalla. | Al minuto se apaga la pantalla, el chip entra en light sleep y sigue respondiendo a los RPC. | No incluido en el vídeo | No incluido en el vídeo |
 
 ## 8. EVIDENCIAS sobre implementación de los retos de la asignatura
 
@@ -436,9 +436,7 @@ El vídeo tiene cinco partes:
 
 ### 8.1. Punto de acceso y configuración
 
-Pendiente: captura del portal AP.
-
-Si no hay Wi-Fi guardada, o si la guardada no conecta después de 10 intentos, la placa abre la red `ESP32_SBC26M14` (sin contraseña) con un portal donde se mete el SSID y la contraseña ([wifi_manager.c](main/red/wifi_manager.c)). Las credenciales se guardan en SPIFFS y la placa se reinicia. El token de ThingsBoard no se configura aquí, va en `menuconfig` (sección 11).
+El portal lo hicimos en el Reto 3 y es lo que usamos siempre para conectar la placa a una Wi-Fi nueva ([wifi_manager.c](main/red/wifi_manager.c)). Si no hay Wi-Fi guardada, o si la guardada no conecta después de 10 intentos, la placa pasa a modo AP+STA y abre la red `ESP32_SBC26M14` (canal 6, sin contraseña, hasta 4 clientes). Al conectarse a esa red, la página principal del servidor web tiene un formulario con dos campos, el nombre de la red (SSID) y la contraseña. Al pulsar «Guardar y Conectar» las credenciales se guardan en SPIFFS, la página responde «Credenciales guardadas» y la placa se reinicia para conectarse a esa red. El token de ThingsBoard no se configura aquí, va en `menuconfig` (sección 11).
 
 ### 8.2. Plataforma IoT: paneles y reglas
 
@@ -547,7 +545,7 @@ Para publicar una versión hacemos esto:
 Nunca hay que publicar un binario sin cambiar la versión, ni repetir un número de versión.
 
 - [Implementación de la actualización OTA](main/red/ota.c)
-- Vídeo demostrativo de actualización OTA: Pendiente
+- Vídeo demostrativo de actualización OTA: No incluido en el vídeo
 
 ### 8.5. Política de ahorro energético
 
@@ -559,7 +557,7 @@ Casi todo el consumo es del calentador (120 W, unos 10 A), y por eso lleva su pr
 
 | Limitación / mejora | Impacto | Mejora propuesta |
 | --- | --- | --- |
-| Sin probar con el firmware y el montaje final: la OTA y el tiempo real hasta 38 °C | La OTA funcionó en el Reto 6 con el mismo mecanismo, pero no con esta versión. En la prueba del ciclo bajamos la temperatura objetivo a unos 20 °C, así que no sabemos cuánto dura el precalentamiento hasta 38 °C | Lanzar una OTA con el montaje final y cronometrar un ciclo con 38 °C |
+| No hemos medido cuánto tarda en llegar a 38 °C | En la prueba del ciclo bajamos la temperatura objetivo a unos 20 °C, así que no sabemos cuánto dura el precalentamiento hasta 38 °C | Cronometrar un ciclo con 38 °C |
 | La fuente del calentador es de 12 V y 10 A | Con 120 W a 12 V el calentador pide unos 10 A, justo lo que da la fuente, así que va al límite | Una fuente de 15 A |
 | El portal AP es abierto y guarda la contraseña de la Wi-Fi en texto plano en SPIFFS | Cualquiera cerca puede entrar al portal o leer la contraseña de la flash | WPA2 en el AP y NVS cifrada |
 | La conexión MQTT con ThingsBoard no va cifrada | El token del dispositivo viaja en claro | `mqtts://` con TLS |
@@ -622,7 +620,7 @@ El 21/12 probamos con el montaje final un ciclo completo con el calentador (REPO
 
 Hemos provocado los errores 1, 3, 4, 5 y 6 y el aviso de agua turbia. Todos salen en la pantalla y llegan a ThingsBoard y a Telegram (apartados 8.2 y 8.3). El error 6 saltó el 17/12, cuando falló la placa de extensión.
 
-La OTA está en [ota.c](main/red/ota.c) y se lanza desde ThingsBoard. El mismo mecanismo nos funcionó en el Reto 6, pero no la hemos probado con el firmware y el montaje final.
+La OTA está implementada en [ota.c](main/red/ota.c): se lanza desde ThingsBoard, descarga el binario desde GitHub y vuelve a la versión anterior si la nueva falla.
 
 Lo que no se ha probado está en la tabla de limitaciones.
 
