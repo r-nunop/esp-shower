@@ -549,7 +549,7 @@ Casi todo el consumo es del calentador (120 W, unos 10 A), y por eso lleva su pr
 
 | Limitación / mejora | Impacto | Mejora propuesta |
 | --- | --- | --- |
-| No hemos medido cuánto tarda en llegar a 38 °C | En la prueba bajamos la temperatura objetivo a unos 20 °C para no esperar tanto, así que no sabemos cuánto dura el precalentamiento con la temperatura por defecto | Repetir el ciclo con 38 °C y cronometrarlo |
+| Sin probar con el firmware y el montaje final: la OTA y el tiempo real hasta 38 °C | La OTA funcionó en el Reto 6 con el mismo mecanismo, pero no con esta versión. En la prueba del ciclo bajamos la temperatura objetivo a unos 20 °C, así que no sabemos cuánto dura el precalentamiento hasta 38 °C | Lanzar una OTA con el montaje final y cronometrar un ciclo con 38 °C |
 | La fuente del calentador es de 12 V y 10 A | Con 120 W a 12 V el calentador pide unos 10 A, justo lo que da la fuente, así que va al límite | Una fuente de 15 A |
 | El portal AP es abierto y guarda la contraseña de la Wi-Fi en texto plano en SPIFFS | Cualquiera cerca puede entrar al portal o leer la contraseña de la flash | WPA2 en el AP y NVS cifrada |
 | La conexión MQTT con ThingsBoard no va cifrada | El token del dispositivo viaja en claro | `mqtts://` con TLS |
@@ -606,7 +606,13 @@ El hardware fue lo que más nos frenó. Empezamos el firmware de la placa de ext
 
 ### 9.3. Estado actual
 
-Tenemos hecho el montaje con el ESP32 DevKit y el módulo de 4 relés, los actuadores y los sensores, la máquina de estados con la desconexión de seguridad, la pantalla táctil y el buzzer, ThingsBoard (telemetría, RPC y atributos), la OTA con vuelta atrás y la gestión de consumo. El 21/12 probamos con el montaje final un ciclo completo con el calentador (REPOSO, PRECALENTAMIENTO, DUCHA, FILTRADO y vuelta a REPOSO). Para no esperar tanto bajamos la temperatura objetivo a unos 20 °C. El agua pasó de 13,5 a más de 20 °C sin errores de lectura del DS18B20, llegó a la temperatura objetivo y la máquina de estados pasó a DUCHA sin problemas. También probamos la bomba, la válvula, el sensor de nivel, la pantalla táctil (las fotos del apartado 5.3 son de ella funcionando), el error 1 en la pantalla y los avisos en ThingsBoard y Telegram (apartados 8.2 y 8.3). No hemos medido cuánto tarda en llegar a 38 °C. Si la OTA se probó con el montaje final: Pendiente.
+Tenemos hecho el montaje con el ESP32 DevKit y el módulo de 4 relés, los actuadores y los sensores, la máquina de estados con la desconexión de seguridad, la pantalla táctil y el buzzer, ThingsBoard (telemetría, RPC y atributos), la OTA con vuelta atrás y la gestión de consumo.
+
+El 21/12 probamos con el montaje final un ciclo completo con el calentador (REPOSO, PRECALENTAMIENTO, DUCHA, FILTRADO y vuelta a REPOSO), sin errores de lectura del DS18B20. Para no esperar tanto bajamos la temperatura objetivo a unos 20 °C en lugar de 38 °C. El agua pasó de 13,5 a más de 20 °C, llegó a la temperatura objetivo y la máquina de estados pasó a DUCHA sin problemas. No hemos medido cuánto tarda en llegar a 38 °C. En esa prueba también funcionaron la bomba, la válvula, el sensor de nivel, la pantalla táctil (las fotos del apartado 5.3 son de ella) y el buzzer.
+
+Hemos provocado los errores 1, 3, 4, 5 y 6 y el aviso de agua turbia. Todos salen en la pantalla y llegan a ThingsBoard y a Telegram (apartados 8.2 y 8.3). El error 6 saltó el 17/12, cuando falló la placa de extensión.
+
+La OTA está en [ota.c](main/red/ota.c) y se lanza desde ThingsBoard. El mismo mecanismo nos funcionó en el Reto 6, pero no la hemos probado con el firmware y el montaje final.
 
 No vamos a hacer más pruebas. Lo que no se ha probado está en la tabla de limitaciones.
 
