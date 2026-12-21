@@ -76,8 +76,8 @@ Pendiente de medir con la placa (issue #5).
 
 | Situación | Corriente de la placa |
 |---|---|
-| REPOSO, light sleep desactivado | — |
-| REPOSO, light sleep activado | — |
+| REPOSO, light sleep desactivado | - |
+| REPOSO, light sleep activado | - |
 
 ## Pantalla
 

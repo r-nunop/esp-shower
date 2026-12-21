@@ -36,15 +36,15 @@ El firmware corre en un ESP32 con ESP-IDF y FreeRTOS. Se comunica con ThingsBoar
 | Sensor de turbidez | DFRobot | SEN0189 | 1 | Estado del agua usada (filtro) | Pendiente |
 | Sonda de temperatura sumergible | Maxim (Analog Devices) | DS18B20 | 1 | Temperatura del agua | Pendiente |
 | Módulo de relé de 10 A con bobina de 12 V | Songle | SRD-12VDC-SL-C | 1 | Calentador | Pendiente |
-| Válvula de bola motorizada de 12 V | — | CWX-25S (modo CR02) | 1 | Paso del agua a la ducha | Pendiente |
-| Bomba sumergible de 12 V y 0,25 A | — | Pendiente | 1 | Impulsión | Pendiente |
-| Calentador de inmersión de 12 V y 120 W | — | Pendiente | 1 | Calentamiento | Pendiente |
-| Pantalla TFT de 3,5" SPI, 320×480 (tipo MSP3520) | — | ILI9488 + XPT2046 | 1 | Interfaz local | Pendiente |
-| Buzzer | — | — | 1 | Avisos sonoros | Pendiente |
-| Fuente de 12 V y 15 A | — | — | 1 | Alimentación del calentador | Pendiente |
-| Fuente de 12 V y 2 A, con adaptador de jack | — | — | 1 | Bomba, válvula y bobina del relé de 10 A | Pendiente |
-| Protoboard para los 12 V | — | — | 1 | Raíles de 12 V, aparte de la lógica | Pendiente |
-| Cargador USB de 5 V y 2 A | — | — | 1 | ESP32, módulo de relés y sensores de 5 V | Pendiente |
+| Válvula de bola motorizada de 12 V | - | CWX-25S (modo CR02) | 1 | Paso del agua a la ducha | Pendiente |
+| Bomba sumergible de 12 V y 0,25 A | - | Pendiente | 1 | Impulsión | Pendiente |
+| Calentador de inmersión de 12 V y 120 W | - | Pendiente | 1 | Calentamiento | Pendiente |
+| Pantalla TFT de 3,5" SPI, 320×480 (tipo MSP3520) | - | ILI9488 + XPT2046 | 1 | Interfaz local | Pendiente |
+| Buzzer | - | - | 1 | Avisos sonoros | Pendiente |
+| Fuente de 12 V y 15 A | - | - | 1 | Alimentación del calentador | Pendiente |
+| Fuente de 12 V y 2 A, con adaptador de jack | - | - | 1 | Bomba, válvula y bobina del relé de 10 A | Pendiente |
+| Protoboard para los 12 V | - | - | 1 | Raíles de 12 V, aparte de la lógica | Pendiente |
+| Cargador USB de 5 V y 2 A | - | - | 1 | ESP32, módulo de relés y sensores de 5 V | Pendiente |
 
 La placa de extensión STEMinds V1.0 (MCP23017 + ADS1115) y el relé Gravity DFR0017 ya no se usan (ver 9.2).
 
@@ -300,9 +300,10 @@ Tal como están en [config.h](main/config.h):
 | IO25 | Pantalla ILI9488 | LED | Retroiluminación |
 | IO26 | Táctil XPT2046 | T_CS | Selección de la táctil (1 MHz) |
 | IO13 | Táctil XPT2046 | T_IRQ | Toque; despierta del light sleep |
+
 Por qué estos pines (también está en [config.h](main/config.h)):
 
-- GPIO32 y GPIO33 quedan libres al quitar el I2C.
+- GPIO32 y GPIO33 quedan libres al quitar el I2C de la placa de extensión.
 - GPIO16 y GPIO17 sirven en el módulo WROOM; en un WROVER los ocupa la PSRAM.
 - Ningún relé va en un pin de arranque (0, 2, 5, 12, 15). Al arrancar o tras un reinicio los GPIO quedan sin nivel y, con disparo por nivel alto (jumpers S1–S4 en «High», `RELE_NIVEL_ON 1`), los relés quedan apagados.
 - GPIO34 es del ADC1 (el ADC2 lo comparte el Wi-Fi) y es solo de entrada.
@@ -350,8 +351,8 @@ La placa original, la STEMinds Eduponics Mini, se averió (regulador de 3,3 V en
 | ↳ Alarmas y reglas | Sí | Cuatro reglas de alarma en el perfil del dispositivo y cadenas de reglas (CU-04) |
 | Punto de acceso para configurar Wi-Fi y/u otros parámetros | Sí | Portal en modo AP para guardar el SSID y la contraseña (CU-01) |
 | Telegram unidireccional | Sí | Las alarmas se envían al bot desde la cadena de reglas de ThingsBoard (CU-04) |
-| Telegram bidireccional | No | — |
-| Bluetooth | No | — |
+| Telegram bidireccional | No | - |
+| Bluetooth | No | - |
 | Actualización remota de firmware (OTA) | Sí | Desde GitHub Releases, con comprobación diaria, disparo desde ThingsBoard y vuelta atrás (CU-07) |
 | Estrategias de ahorro de consumo | Sí | Light sleep y cadencias lentas en REPOSO (CU-08) |
 
@@ -418,12 +419,12 @@ Se publica en `v1/devices/me/telemetry`. En REPOSO y ERROR, cada 60 s. En las fa
 
 | Método | Parámetro | Qué hace |
 | --- | --- | --- |
-| `iniciar` | — | Empieza una ducha (solo en REPOSO y sin OTA en curso). |
-| `detener` | — | En DUCHA pasa a FILTRADO. En LLENADO o PRECALENTAMIENTO vuelve a REPOSO. |
+| `iniciar` | - | Empieza una ducha (solo en REPOSO y sin OTA en curso). |
+| `detener` | - | En DUCHA pasa a FILTRADO. En LLENADO o PRECALENTAMIENTO vuelve a REPOSO. |
 | `setTemperatura` | número, 20–45 | Temperatura objetivo en °C. |
-| `reset` | — | Sale de ERROR. |
+| `reset` | - | Sale de ERROR. |
 | `setCadencia` | número, 1–3600 | Segundos entre envíos de telemetría en las fases activas. |
-| `startOTA` | — | Comprueba si hay una versión nueva (solo en REPOSO). |
+| `startOTA` | - | Comprueba si hay una versión nueva (solo en REPOSO). |
 
 La respuesta es `{"status": ...}` con `ok`, `rechazado`, `comando_invalido` o `json_invalido`.
 
@@ -530,6 +531,8 @@ Comunicaciones:
 | La Eduponics Mini se quemó el 8/12 (cortocircuito en el regulador U102). | Sin placa principal. | ESP32 DevKit conectado a la extensión por cables Dupont. |
 | 18/12: la placa de extensión no daba 3,3 V a sus chips (MCP23017 a 1 V con 5 V en J5). | Sin relés, buzzer ni turbidez. | Se sustituye por un módulo de 4 relés controlado por GPIO y la turbidez pasa al ADC del ESP32. |
 | La pantalla 4D Systems dejó de responder (Workshop4 y PmmC Loader). | Sin interfaz local. | Pantalla TFT SPI ILI9488 con LVGL. El anuncio decía ILI9341 por error. |
+| El toque de la pantalla salía en otro sitio: los ejes de la táctil no coinciden con los de la pantalla. | Botones que no respondían donde se pulsaba. | 20/12: calibración tocando las cuatro esquinas (`TACTIL_*` en config.h, callback `process_coordinates`). |
+| El portal Wi-Fi daba «HTTP 431 Request Header Fields Too Large» con algunos navegadores. | No se podía guardar la Wi-Fi. | `CONFIG_HTTPD_MAX_REQ_HDR_LEN=2048` en sdkconfig.defaults. |
 | El calentador consume unos 10 A. | Las fuentes del laboratorio no llegan. | Fuente propia de 15 A, fusible y relé de 10 A. |
 | Al principio hubo commits directos a `main`. | Cambios sin revisar ni compilar. | Rama + PR + CI en verde + squash. |
 
@@ -544,7 +547,7 @@ Hecho en ThingsBoard: panel, alarmas y aviso por Telegram, exportados en [docume
 Pendiente:
 
 - Pruebas con el montaje, ordenadas por seguridad en la issue [#5](https://github.com/r-nunop/esp-shower/issues/5): lógica sin 12 V; después relés, válvula y bomba con 12 V; y el calentador lo último, solo después de comprobar que los relés se activan con nivel alto (jumpers en «High») y el sensor de nivel.
-- Probar la pantalla SPI: colores, orientación y calibración de la táctil.
+- Comprobar los colores de la pantalla (`PANTALLA_INVERTIR_COLOR`). La táctil ya está calibrada (20/12).
 - Cronometrar la apertura de la válvula y calibrar el sensor de turbidez.
 - Esquema eléctrico del montaje actual.
 - Fotos, capturas y vídeo de la entrega (secciones 3, 6.1, 7, 8.1 y 8.3).
