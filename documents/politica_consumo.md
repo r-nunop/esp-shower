@@ -49,7 +49,7 @@ Antes, en REPOSO el ESP32 estaba siempre en modem sleep a 160 MHz. Con esta pol�
 
 | Carga | Tensión | Corriente | Potencia | Notas |
 |---|---|---|---|---|
-| Calentador | 12 V | ≈10 A | 120 W | Con fuente propia de 12 V y 15 A. |
+| Calentador | 12 V | ≈10 A | 120 W | Con fuente propia de 12 V y 10 A. |
 | Bobina del relé SRD-12VDC-SL-C | 12 V | 30 mA | 0,36 W | Datasheet de Songle. |
 | Bomba | 12 V | 0,25 A | 3 W | |
 | Válvula | 12 V | ≤0,17 A | ≤2 W | Solo unos segundos al abrir o cerrar. |
