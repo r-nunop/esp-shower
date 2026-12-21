@@ -51,21 +51,21 @@ Lo hemos montado en un armario de madera de tres niveles, para que el agua haga 
 
 | Componente / modelo | Fabricante | Ref. fabricante | Cantidad | Función | Proveedor |
 | --- | --- | --- | ---: | --- | --- |
-| ESP32 DevKit (módulo ESP32-WROOM-32D, USB por CP2102) | Espressif (módulo) | ESP32-WROOM-32D | 1 | Control y comunicaciones | Pendiente |
+| ESP32 DevKit (módulo ESP32-WROOM-32D, USB por CP2102) | Espressif (módulo) | ESP32-WROOM-32D | 1 | Control y comunicaciones | Compra del grupo |
 | Módulo de 4 relés 5 V con optoacoplador y disparo alto/bajo | Keenso | SRD-05VDC-SL-C (10 A, 30 V DC) | 1 | Bomba, calentador y válvula | Amazon |
-| Sensor de nivel sin contacto | DFRobot | SEN0204 | 1 | Nivel del depósito 1 | Pendiente |
-| Sensor de turbidez | DFRobot | SEN0189 | 1 | Estado del agua usada (filtro) | Pendiente |
-| Sonda de temperatura sumergible | Maxim (Analog Devices) | DS18B20 | 1 | Temperatura del agua | Pendiente |
-| Módulo de relé de 10 A con bobina de 12 V | Songle | SRD-12VDC-SL-C | 1 | Calentador | Pendiente |
-| Válvula de bola motorizada de 12 V | - | CWX-25S (modo CR02) | 1 | Paso del agua a la ducha | Pendiente |
-| Bomba sumergible de 12 V y 0,25 A | - | Pendiente | 1 | Impulsión | Pendiente |
-| Calentador de inmersión de 12 V y 120 W | - | Pendiente | 1 | Calentamiento | Pendiente |
-| Pantalla TFT de 3,5" SPI, 320×480 (tipo MSP3520) | - | ILI9488 + XPT2046 | 1 | Interfaz local | Pendiente |
-| Buzzer | - | - | 1 | Avisos sonoros | Pendiente |
-| Fuente de 12 V y 15 A | - | - | 1 | Alimentación del calentador | Pendiente |
-| Fuente de 12 V y 2 A, con adaptador de jack | - | - | 1 | Bomba, válvula y bobina del relé de 10 A | Pendiente |
-| Protoboard para los 12 V | - | - | 1 | Raíles de 12 V, aparte de la lógica | Pendiente |
-| Cargador USB de 5 V y 2 A | - | - | 1 | ESP32, módulo de relés y sensores de 5 V | Pendiente |
+| Sensor de nivel sin contacto | DFRobot | SEN0204 | 1 | Nivel del depósito 1 | Laboratorio |
+| Sensor de turbidez | DFRobot | SEN0189 | 1 | Estado del agua usada (filtro) | Laboratorio |
+| Sonda de temperatura sumergible | Maxim (Analog Devices) | DS18B20 | 1 | Temperatura del agua | Laboratorio |
+| Módulo de relé de 10 A con bobina de 12 V | Songle | SRD-12VDC-SL-C | 1 | Calentador | Compra del grupo |
+| Válvula de bola motorizada de 12 V | - | CWX-25S (modo CR02) | 1 | Paso del agua a la ducha | Laboratorio |
+| Bomba sumergible de 12 V y 0,25 A | - | Pendiente | 1 | Impulsión | Laboratorio |
+| Calentador de inmersión de 12 V y 120 W | - | Pendiente | 1 | Calentamiento | Compra del grupo |
+| Pantalla TFT de 3,5" SPI, 320×480 (tipo MSP3520) | - | ILI9488 + XPT2046 | 1 | Interfaz local | Compra del grupo |
+| Buzzer | - | - | 1 | Avisos sonoros | Laboratorio |
+| Fuente de 12 V y 10 A | - | - | 1 | Alimentación del calentador | Compra del grupo |
+| Fuente de 12 V y 2 A, con adaptador de jack | - | - | 1 | Bomba, válvula y bobina del relé de 10 A | Laboratorio |
+| Protoboard para los 12 V | - | - | 1 | Raíles de 12 V, aparte de la lógica | Compra del grupo |
+| Cargador USB de 5 V y 2 A | - | - | 1 | ESP32, módulo de relés y sensores de 5 V | Laboratorio |
 
 La placa de extensión STEMinds V1.0 (MCP23017 + ADS1115) y el relé Gravity DFR0017 estaban en el diseño inicial, pero ya no los usamos (ver 9.2).
 
@@ -269,7 +269,7 @@ Aparte de estas, la Wi-Fi, MQTT y lwIP crean sus propias tareas dentro de ESP-ID
 | Timeout de PRECALENTAMIENTO | 25 min | `TIMEOUT_PRECALENT_MS` en [config.h](main/config.h) |
 | Duración máxima de DUCHA | 600 s (10 min) | `DUCHA_MAX_MS` en [config.h](main/config.h) |
 | Duración de FILTRADO | 30 s | `FILTRADO_MS` en [config.h](main/config.h) |
-| Apertura de la válvula | 8000 ms (provisional, sin cronometrar) | `VALVULA_T_APERTURA_MS` en [config.h](main/config.h) |
+| Apertura de la válvula | 8000 ms, sin cronometrar | `VALVULA_T_APERTURA_MS` en [config.h](main/config.h) |
 | Antirrebote del sensor de nivel | 500 ms | `NIVEL_ANTIRREBOTE_MS` en [config.h](main/config.h) |
 | Temperatura objetivo por defecto | 38,0 °C | `TEMP_OBJETIVO_DEFECTO` en [config.h](main/config.h) |
 | Temperatura objetivo mínima y máxima | 20,0 °C y 45,0 °C | `TEMP_MIN_C`, `TEMP_MAX_C` en [config.h](main/config.h) |
@@ -286,6 +286,8 @@ Aparte de estas, la Wi-Fi, MQTT y lwIP crean sus propias tareas dentro de ESP-ID
 | Comprobación diaria de OTA | 3 h (hora de Madrid) | `OTA_HORA_DIARIA` en [Kconfig.projbuild](main/Kconfig.projbuild) |
 | URL de la OTA | `https://github.com/r-nunop/esp-shower/releases/latest/download/S_PockShower.bin` | `OTA_URL` en [Kconfig.projbuild](main/Kconfig.projbuild) |
 | Broker MQTT | `mqtt://mqtt.eu.thingsboard.cloud` | `TB_URI` en [Kconfig.projbuild](main/Kconfig.projbuild) |
+| Cifrado de red | MQTT sin TLS; AP de configuración abierto (`WIFI_AUTH_OPEN`); OTA por HTTPS con el paquete de certificados | [Kconfig.projbuild](main/Kconfig.projbuild), [wifi_manager.c](main/red/wifi_manager.c), [ota.c](main/red/ota.c) |
+| Descarga OTA | `esp_https_ota` sin descarga por fragmentos, búfer de envío HTTP de 2048 B | `buffer_size_tx` en [ota.c](main/red/ota.c) |
 | SSID del AP de configuración | `ESP32_SBC26M14`, canal 6, abierto | `AP_SSID`, `AP_CANAL` en [config.h](main/config.h) |
 | Reintentos de conexión Wi-Fi | 10 | `WIFI_MAX_REINTENTOS` en [config.h](main/config.h) |
 | Pantalla | 320×480, SPI a 20 MHz | `PANTALLA_ANCHO`, `PANTALLA_ALTO`, `PANTALLA_SPI_HZ` en [config.h](main/config.h) |
@@ -296,15 +298,35 @@ Aparte de estas, la Wi-Fi, MQTT y lwIP crean sus propias tareas dentro de ESP-ID
 
 ![Diagrama de conexiones](documents/img/esquema.svg)
 
-**Herramienta:** Pendiente
+**Herramienta:** diagramas en SVG generados con un script de Python.
 
-De momento es un diagrama de conexiones provisional. El esquema eléctrico definitivo del montaje con el DevKit está pendiente. El diseño del anteproyecto, que era con la Eduponics Mini, está en [documents/anteproyecto](documents/anteproyecto) (EasyEDA).
+El diagrama de arriba es la vista general. Debajo está el esquema eléctrico del montaje actual, dividido en cinco partes. El diseño del anteproyecto, que era con la Eduponics Mini, está en [documents/anteproyecto](documents/anteproyecto) (EasyEDA).
+
+#### Parte 1. Pantalla
+
+![Esquema de la pantalla](documents/img/esquema/01_pantalla.svg)
+
+#### Parte 2. Sensores
+
+![Esquema de los sensores](documents/img/esquema/02_sensores.svg)
+
+#### Parte 3. Control de los relés y buzzer
+
+![Esquema del control de los relés y el buzzer](documents/img/esquema/03_control_reles.svg)
+
+#### Parte 4. Lado de 12 V
+
+![Esquema del lado de 12 V](documents/img/esquema/04_potencia_12v.svg)
+
+#### Parte 5. Calentador
+
+![Esquema del calentador](documents/img/esquema/05_calentador.svg)
 
 El montaje tiene tres alimentaciones:
 
 - Cargador USB de 5 V y 2 A. Alimenta el DevKit, y del DevKit salen 3,3 V para la pantalla y el DS18B20 y 5 V (pin 5V) para el DC+ del módulo de relés y los sensores de nivel y turbidez.
 - Fuente de 12 V y 2 A, que llega por el adaptador de jack. Su − va a una protoboard aparte, solo para los 12 V y separada de la de la lógica. El raíl + va a los COM de los relés 1, 2 y 3. El raíl − va al − de la bomba, al común de la válvula y al DC− del módulo de relé de 10 A. No hace falta unir el − de 12 V con el GND del DevKit, porque los relés aíslan los dos lados. Por esta protoboard pasan menos de 0,5 A (bomba 0,25 A, válvula unos 0,17 A y la bobina del relé de 10 A). El circuito del calentador, de unos 10 A, nunca pasa por la protoboard: va con cable grueso y bornas de tornillo desde su fuente al fusible, al relé de 10 A y al calentador.
-- Fuente independiente de 12 V y 15 A, solo para el calentador, protegida por el fusible de su clavija de mechero.
+- Fuente independiente de 12 V y 10 A, solo para el calentador, protegida por el fusible de su clavija de mechero.
 
 Cada bobina SRD-05VDC del módulo de relés gasta unos 0,36 W (≈ 72 mA a 5 V), según el datasheet de Songle.
 
@@ -363,7 +385,7 @@ Vídeo general del proyecto: Pendiente
 | CU-01 | Configurar la Wi-Fi desde el portal AP | Conectarse a la red `ESP32_SBC26M14` y enviar el SSID y la contraseña desde el portal. | El portal responde "Credenciales guardadas", la placa se reinicia y se conecta a la Wi-Fi y a ThingsBoard. | Pendiente | Pendiente |
 | CU-02 | Ducha completa desde la pantalla | Pulsar **Iniciar ducha** con el depósito lleno. | PRECALENTAMIENTO hasta la temperatura objetivo, aviso de agua lista, DUCHA con la válvula abierta y la bomba en marcha, FILTRADO y vuelta a REPOSO. | Pendiente | Pendiente |
 | CU-03 | Iniciar y fijar la temperatura desde ThingsBoard | RPC `setTemperatura` e `iniciar` desde el panel. | La temperatura objetivo cambia y empieza la ducha; el panel muestra el estado y la temperatura. | Pendiente | Sí: [captura del panel](documents/thingsboard/panel_s-pockshower.png) |
-| CU-04 | Alarma y aviso por Telegram | Se produce un error, falta agua con la ducha en marcha, el agua pasa de 50 °C o el filtro se satura. | ThingsBoard crea la alarma y llega un mensaje por Telegram. | Pendiente | Parcial: lista de alarmas en la [captura del panel](documents/thingsboard/panel_s-pockshower.png) |
+| CU-04 | Alarma y aviso por Telegram | Se produce un error, falta agua con la ducha en marcha, el agua pasa de 50 °C o el filtro se satura. | ThingsBoard crea la alarma y llega un mensaje por Telegram. | Pendiente | Sí: [avisos en Telegram](documents/img/telegram.jpg) y [panel en ERROR con la alarma](documents/img/thingsboard_error.png) |
 | CU-05 | Error de seguridad | Quitar la sonda de temperatura o el agua mientras se calienta. | Se pasa a ERROR con todo apagado, suena el aviso y la pantalla muestra la causa hasta `reset`. | Pendiente | Pendiente |
 | CU-06 | Filtro saturado tras la ducha | Terminar una ducha con agua turbia en el depósito 2. | Al final de FILTRADO la turbidez supera el umbral, suena el aviso y se marca `filtro_saturado`. | Pendiente | Pendiente |
 | CU-07 | Actualización OTA | Publicar una versión nueva y lanzar `startOTA` o asignarla desde ThingsBoard. | La placa descarga la versión nueva, se reinicia y envía `fw_state: UPDATED`. | Pendiente | Pendiente |
@@ -371,7 +393,7 @@ Vídeo general del proyecto: Pendiente
 
 ## 8. EVIDENCIAS sobre implementación de los retos de la asignatura
 
-"Sí" quiere decir que la funcionalidad está implementada y "No", que no la hemos hecho. Todo lo del firmware compila en el CI, pero aún falta probarlo con el montaje final (sección 9.3).
+"Sí" quiere decir que la funcionalidad está implementada y "No", que no la hemos hecho. Todo lo del firmware compila en el CI. Lo que no hemos llegado a probar con el montaje final está en las limitaciones (sección 9).
 
 | Funcionalidad | ¿Implementado? | Descripción / evidencia |
 | --- | :---: | --- |
@@ -404,15 +426,17 @@ Vídeo general del proyecto: Pendiente
 
 ### 8.1. Punto de acceso y configuración
 
-![Portal de configuración](documents/img/portal-ap.png)
-
-*Pendiente: captura del portal.*
+Pendiente: captura del portal AP.
 
 Si no hay Wi-Fi guardada, o si la guardada no conecta después de 10 intentos, la placa abre la red `ESP32_SBC26M14` (sin contraseña) con un portal donde se mete el SSID y la contraseña ([wifi_manager.c](main/red/wifi_manager.c)). Las credenciales se guardan en SPIFFS y la placa se reinicia. El token de ThingsBoard no se configura aquí, va en `menuconfig` (sección 11).
 
 ### 8.2. Plataforma IoT: paneles y reglas
 
 ![Panel de ThingsBoard](documents/thingsboard/panel_s-pockshower.png)
+
+![Panel de ThingsBoard con la ducha en ERROR](documents/img/thingsboard_error.png)
+
+Así se ve el panel cuando la ducha está en ERROR. Esta captura la hicimos con todo desconectado a propósito: el depósito no se llena a tiempo (error 1, «Llenado demasiado lento»), «Hay agua» sale en No y la alarma «Ducha en error» aparece activa en la lista.
 
 En el panel se ven el estado y el error como texto, la temperatura actual y la objetivo, si hay agua, si el filtro está saturado, la turbidez y la gráfica de temperatura de los últimos 30 minutos. Tiene botones RPC para Iniciar ducha, Detener y Reset, un deslizador para la temperatura objetivo (20 a 45 °C) y la lista de alarmas. El botón Mantenimiento abre una segunda vista con la versión del firmware, el botón de OTA, la cadencia de telemetría y el histórico de turbidez ([captura](documents/thingsboard/panel_s-pockshower_mantenimiento.png)).
 
@@ -473,7 +497,9 @@ Los avisos de Telegram los manda ThingsBoard, no el ESP32. La cadena raíz pasa 
 
 El token del bot y el `chat_id` solo están en ThingsBoard. En el archivo exportado los hemos cambiado por `<TOKEN_BOT>` y `<CHAT_ID>`.
 
-*Pendiente: captura de un aviso recibido en Telegram.*
+<img src="documents/img/telegram.jpg" width="300">
+
+Son avisos reales que nos llegaron durante las pruebas, entre el 17 y el 21/12: «Ducha en error» con los códigos 6, 3 y 1, y «Agua turbia».
 
 ### 8.4. Actualización remota del firmware (OTA)
 
@@ -523,7 +549,8 @@ Casi todo el consumo es del calentador (120 W, unos 10 A), y por eso lleva su pr
 
 | Limitación / mejora | Impacto | Mejora propuesta |
 | --- | --- | --- |
-| Firmware sin probar con el montaje final | Las funciones marcadas como implementadas no están validadas en la placa | Completar las pruebas de la issue [#5](https://github.com/r-nunop/esp-shower/issues/5) |
+| Sin probar con el firmware y el montaje final: la OTA y el tiempo real hasta 38 °C | La OTA funcionó en el Reto 6 con el mismo mecanismo, pero no con esta versión. En la prueba del ciclo bajamos la temperatura objetivo a unos 20 °C, así que no sabemos cuánto dura el precalentamiento hasta 38 °C | Lanzar una OTA con el montaje final y cronometrar un ciclo con 38 °C |
+| La fuente del calentador es de 12 V y 10 A | Con 120 W a 12 V el calentador pide unos 10 A, justo lo que da la fuente, así que va al límite | Una fuente de 15 A |
 | El portal AP es abierto y guarda la contraseña de la Wi-Fi en texto plano en SPIFFS | Cualquiera cerca puede entrar al portal o leer la contraseña de la flash | WPA2 en el AP y NVS cifrada |
 | La conexión MQTT con ThingsBoard no va cifrada | El token del dispositivo viaja en claro | `mqtts://` con TLS |
 | Un RPC responde `ok` cuando el comando entra en la cola, no cuando se ejecuta | El panel puede dar por hecha una orden que luego se rechaza | Responder cuando la máquina de estados ejecuta el comando |
@@ -532,7 +559,7 @@ Casi todo el consumo es del calentador (120 W, unos 10 A), y por eso lleva su pr
 | En la maqueta el sensor de turbidez no llega a tocar el agua | En la demo la turbidez se simula con `simularTurbidez` | Recolocar el sensor en la botella |
 | Montaje con cables Dupont | Conexiones que se pueden soltar | PCB propia |
 | Consumo sin medir | Las cifras de consumo son estimaciones | Medirlo (ver [politica_consumo.md](documents/politica_consumo.md)) |
-| Turbidez y apertura de la válvula sin calibrar | Los umbrales salen del datasheet y el retardo de la bomba es provisional | Calibrar el sensor y cronometrar la válvula |
+| Turbidez sin calibrar y apertura de la válvula sin cronometrar | Los umbrales salen del datasheet y el retardo de la bomba (8000 ms) no está medido | Calibrar el sensor y cronometrar la válvula |
 | Llenado a mano | El usuario tiene que llenar el depósito 1 | Bomba de llenado |
 | Sin Telegram bidireccional ni Bluetooth | Retos no cubiertos | Comandos del bot por la cadena de reglas |
 
@@ -550,7 +577,7 @@ Seguridad física y eléctrica:
 | Arranque seguro | Al arrancar se apagan todos los actuadores antes de iniciar nada más. Los relés se disparan por nivel alto: al arrancar o tras un reinicio (también por watchdog) los GPIO quedan sin nivel y los relés, apagados, hasta que `actuadores_init()` los configura. |
 | Fallo de los GPIO de los relés | Si no se pueden configurar, se pasa a ERROR (`ERR_ACTUADORES`). |
 | Válvula | Relé apagado = válvula cerrada (NC al cable que cierra). |
-| Calentador | Fuente propia de 12 V y 15 A, fusible en la clavija y relé de 10 A, activado por el relé 2 del módulo. |
+| Calentador | Fuente propia de 12 V y 10 A, fusible en la clavija y relé de 10 A, activado por el relé 2 del módulo. |
 
 Seguridad en las comunicaciones:
 
@@ -572,23 +599,28 @@ Seguridad en las comunicaciones:
 | Los toques salían en otro sitio, porque los ejes de la táctil no coinciden con los de la pantalla. | Los botones no respondían donde se pulsaba. | El 20/12 la calibramos tocando las cuatro esquinas (`TACTIL_*` en config.h, callback `process_coordinates`). |
 | El ruido del relé del calentador metía toques fantasma en la pantalla. | Se podía parar la ducha sin que nadie tocara nada. | El 21/12 pusimos pulsación larga de 1 s en Parar (mantener). |
 | El portal Wi-Fi daba «HTTP 431 Request Header Fields Too Large» con algunos navegadores. | No se podía guardar la Wi-Fi. | `CONFIG_HTTPD_MAX_REQ_HDR_LEN=2048` en sdkconfig.defaults. |
-| El calentador consume unos 10 A. | Las fuentes del laboratorio no llegan. | Fuente propia de 15 A, fusible y relé de 10 A. |
+| El calentador consume unos 10 A. | Las fuentes del laboratorio no llegan. | Fuente propia de 10 A, fusible y relé de 10 A. |
 | Al principio hicimos commits directos a `main`. | Entraban cambios sin revisar ni compilar. | Pasamos a trabajar con rama, PR, CI en verde y squash. |
 
-El hardware fue lo que más nos frenó. Empezamos el firmware de la placa de extensión el 24/11, y en diciembre se nos quemó la Eduponics (8/12), dejó de funcionar la pantalla 4D (la cambiamos el 15/12) y al final la propia extensión se quedó sin 3,3 V (18/12). Cada cambio de placa nos obligó a rehacer pines y drivers, y por eso las pruebas con el hardware real se quedaron para la última semana. Cuántos días nos retrasó cada problema: Pendiente.
+El hardware fue lo que más nos frenó. Empezamos el firmware de la placa de extensión el 24/11, y en diciembre se nos quemó la Eduponics (8/12), dejó de funcionar la pantalla 4D (la cambiamos el 15/12) y al final la propia extensión se quedó sin 3,3 V (18/12). Cada cambio de placa nos obligó a rehacer pines y drivers, y por eso las pruebas con el hardware real se quedaron para la última semana. La Eduponics quemada nos retrasó 3 o 4 días, la pantalla 4D unos 3 días y la placa de extensión 1 día. En total, más o menos una semana.
 
 ### 9.3. Estado actual
 
-Tenemos hecho, aunque sin probar del todo en el hardware, el montaje con el ESP32 DevKit y el módulo de 4 relés, los actuadores y los sensores, la máquina de estados con la desconexión de seguridad, la pantalla táctil y el buzzer, ThingsBoard (telemetría, RPC y atributos), la OTA con vuelta atrás y la gestión de consumo. La pantalla ya la hemos probado en la placa: la táctil está calibrada y las fotos del apartado 5.3 son de ella funcionando.
+Tenemos hecho el montaje con el ESP32 DevKit y el módulo de 4 relés, los actuadores y los sensores, la máquina de estados con la desconexión de seguridad, la pantalla táctil y el buzzer, ThingsBoard (telemetría, RPC y atributos), la OTA con vuelta atrás y la gestión de consumo.
+
+El 21/12 probamos con el montaje final un ciclo completo con el calentador (REPOSO, PRECALENTAMIENTO, DUCHA, FILTRADO y vuelta a REPOSO), sin errores de lectura del DS18B20. Para no esperar tanto bajamos la temperatura objetivo a unos 20 °C en lugar de 38 °C. El agua pasó de 13,5 a más de 20 °C, llegó a la temperatura objetivo y la máquina de estados pasó a DUCHA sin problemas. No hemos medido cuánto tarda en llegar a 38 °C. En esa prueba también funcionaron la bomba, la válvula, el sensor de nivel, la pantalla táctil (las fotos del apartado 5.3 son de ella) y el buzzer.
+
+Hemos provocado los errores 1, 3, 4, 5 y 6 y el aviso de agua turbia. Todos salen en la pantalla y llegan a ThingsBoard y a Telegram (apartados 8.2 y 8.3). El error 6 saltó el 17/12, cuando falló la placa de extensión.
+
+La OTA está en [ota.c](main/red/ota.c) y se lanza desde ThingsBoard. El mismo mecanismo nos funcionó en el Reto 6, pero no la hemos probado con el firmware y el montaje final.
+
+No vamos a hacer más pruebas. Lo que no se ha probado está en la tabla de limitaciones.
 
 En ThingsBoard están hechos el panel, las alarmas y el aviso por Telegram, y los hemos exportado a [documents/thingsboard](documents/thingsboard).
 
 Nos falta:
 
-- Pruebas con el montaje, ordenadas por seguridad en la issue [#5](https://github.com/r-nunop/esp-shower/issues/5): lógica sin 12 V; después relés, válvula y bomba con 12 V; y el calentador lo último, solo después de comprobar que los relés se activan con nivel alto (jumpers en «High») y el sensor de nivel.
-- Cronometrar la apertura de la válvula y calibrar el sensor de turbidez.
-- Esquema eléctrico del montaje actual.
-- Fotos, capturas y vídeo de la entrega (secciones 6.1, 7, 8.1 y 8.3).
+- Vídeo y capturas de la entrega (secciones 7 y 8.1).
 
 ## 10. Coste y dedicación reales
 
@@ -596,40 +628,45 @@ Nos falta:
 
 | Componente | Cantidad | Origen | Coste unitario real (€) | Importe pagado (€) | Reposición estimada (€) |
 | --- | ---: | --- | ---: | ---: | ---: |
-| ESP32 DevKit | 1 | ND | ND | ND | ND |
-| Módulo de 4 relés 5 V Keenso | 1 | ND | 9,59 | ND | ND |
-| Sensor de nivel SEN0204 | 1 | ND | ND | ND | ND |
-| Sensor de turbidez SEN0189 | 1 | ND | ND | ND | ND |
-| Sonda DS18B20 | 1 | ND | ND | ND | ND |
-| Relé de 10 A SRD-12VDC-SL-C | 1 | ND | ND | ND | ND |
-| Válvula CWX-25S | 1 | ND | ND | ND | ND |
-| Bomba de 12 V | 1 | ND | ND | ND | ND |
-| Calentador de 12 V y 120 W | 1 | ND | ND | ND | ND |
-| Pantalla TFT ILI9488 + XPT2046 | 1 | ND | ND | ND | ND |
-| Buzzer | 1 | ND | ND | ND | ND |
-| Fuente de 12 V y 15 A | 1 | ND | ND | ND | ND |
-| Fuente de 12 V y 2 A | 1 | ND | ND | ND | ND |
-| Protoboard para los 12 V | 1 | ND | ND | ND | ND |
-| Cargador USB de 5 V y 2 A | 1 | ND | ND | ND | ND |
-| **Total** | | | | **ND** | **ND** |
+| Módulo de 4 relés 5 V Keenso | 1 | Compra del grupo | 8,99 | 8,99 | ND |
+| Pantalla TFT ILI9488 + XPT2046 | 1 | Compra del grupo | 14,99 | 14,99 | ND |
+| Relé de 10 A SRD-12VDC-SL-C | 1 | Compra del grupo | 8,00 | 8,00 | ND |
+| ESP32 DevKit | 1 | Compra del grupo | 20,00 | 20,00 | ND |
+| Calentador de 12 V y 120 W | 1 | Compra del grupo | 12,39 | 12,39 | ND |
+| Adaptador de cable (jack) | 1 | Compra del grupo | 5,00 | 5,00 | ND |
+| Adaptador de la válvula | 1 | Compra del grupo | 7,50 | 7,50 | ND |
+| Materiales de construcción (madera, tornillos…) | Varios | Compra del grupo | - | 13,00 | ND |
+| Cables | Varios | Compra del grupo | - | 6,50 | ND |
+| Kit de componentes (resistencias, protoboard…) | 1 | Compra del grupo | 15,83 | 15,83 | ND |
+| Adaptador con fusible para el calentador | 1 | Compra del grupo | 4,00 | 4,00 | ND |
+| Fuente de 12 V y 10 A | 1 | Compra del grupo | 10,15 | 10,15 | ND |
+| Sensor de nivel SEN0204 | 1 | Material del laboratorio | Sin coste | Sin coste | ND |
+| Sensor de turbidez SEN0189 | 1 | Material del laboratorio | Sin coste | Sin coste | ND |
+| Sonda DS18B20 | 1 | Material del laboratorio | Sin coste | Sin coste | ND |
+| Válvula CWX-25S | 1 | Material del laboratorio | Sin coste | Sin coste | ND |
+| Bomba de 12 V | 1 | Material del laboratorio | Sin coste | Sin coste | ND |
+| Buzzer | 1 | Material del laboratorio | Sin coste | Sin coste | ND |
+| Fuente de 12 V y 2 A | 1 | Material del laboratorio | Sin coste | Sin coste | ND |
+| Cargador USB de 5 V y 2 A | 1 | Material del laboratorio | Sin coste | Sin coste | ND |
+| **Total** | | | | **126,35** | **ND** |
 
-ND = no disponible todavía. La placa de extensión V1.0 y el relé Gravity DFR0017 no están en la tabla porque ya no los usamos.
+Son los precios que hemos pagado nosotros. El material del laboratorio no nos costó nada y no lo sumamos. ND = no disponible todavía. La placa de extensión V1.0 y el relé Gravity DFR0017 no están en la tabla porque ya no los usamos.
 
 ### 10.2. Horas de trabajo reales (horas-persona)
 
-| Actividad | Mario | Rubén | Lucas | David | Total (h) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Hardware y montaje | ND | ND | ND | ND | ND |
-| Firmware y control | ND | ND | ND | ND | ND |
-| Pantalla | ND | ND | ND | ND | ND |
-| ThingsBoard y Telegram | ND | ND | ND | ND | ND |
-| OTA y CI | ND | ND | ND | ND | ND |
-| Pruebas, documentación y presentación | ND | ND | ND | ND | ND |
-| **Total** | **ND** | **ND** | **ND** | **ND** | **ND** |
+| Miembro | Horas en clase | Horas fuera de clase | Total (h) |
+| --- | ---: | ---: | ---: |
+| Mario | 56 | 46 | 102 |
+| Rubén | 56 | 53 | 109 |
+| David | 56 | 44 | 100 |
+| Lucas | 56 | 41 | 97 |
+| **Total del grupo** | **224** | **184** | **408** |
+
+Las horas en clase son la carga presencial que fija la guía de aprendizaje de la asignatura (56 h: sesiones de laboratorio, hitos y defensa). Las horas fuera de clase son una estimación de cada miembro.
 
 ## 11. Especificar versiones de software y librerías utilizadas
 
-- IDE: Pendiente
+- IDE: VS Code con la extensión de ESP-IDF.
 - ESP-IDF: v5.3.1, la misma que usa el CI. Necesita la 5.2 o posterior.
 - Plataforma IoT: ThingsBoard Cloud (EU), v4.4.2.
 - CI: GitHub Actions ([build.yml](.github/workflows/build.yml)). Compila cada push y cada pull request y publica las Releases.
