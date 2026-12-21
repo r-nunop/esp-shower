@@ -16,22 +16,43 @@ ETSI Sistemas Informáticos · Universidad Politécnica de Madrid
 
 ## 2. Objetivo del proyecto
 
-Ducha portátil a 12 V: calienta el agua de un depósito a una temperatura objetivo, la manda a la ducha con una válvula motorizada y una bomba, y al terminar mide la turbidez del agua usada para saber si el filtro está saturado. Se controla desde una pantalla táctil y desde ThingsBoard, que avisa por Telegram cuando salta una alarma.
+Hemos hecho una ducha portátil que funciona a 12 V. Calienta el agua de un depósito hasta una temperatura objetivo y luego la manda a la ducha con una válvula motorizada y una bomba. Al terminar, mide la turbidez del agua usada para saber si el filtro está saturado. Se maneja desde una pantalla táctil o desde ThingsBoard, que además avisa por Telegram cuando salta una alarma.
 
-El firmware corre en un ESP32 con ESP-IDF y FreeRTOS. Se comunica con ThingsBoard por MQTT y se actualiza por OTA desde las Releases de este repositorio.
+El firmware corre en un ESP32 con ESP-IDF y FreeRTOS. Habla con ThingsBoard por MQTT y se actualiza por OTA desde las Releases de este repositorio.
 
 ## 3. Prototipo final
 
-![Montaje real del prototipo](documents/img/prototipo.jpg)
+![Prototipo terminado, vista frontal](documents/img/montaje/03_frontal.jpg)
 
-*Pendiente: foto del montaje con el ESP32 DevKit y el módulo de 4 relés.*
+Lo hemos montado en un armario de madera de tres niveles, para que el agua haga el mismo recorrido que en una ducha real, de arriba abajo:
+
+- Arriba está el depósito, con la bomba sumergible, el calentador de inmersión y la sonda DS18B20. El sensor de nivel va pegado por fuera del recipiente. El depósito se apoya en un marco impreso en 3D, encima de una balda sujeta con una escuadra que también imprimimos.
+- En medio está la ducha. El agua sale por una alcachofa impresa en 3D y cae en la bandeja, que desagua por gravedad por un agujero.
+- Abajo va el filtro: el agua de la bandeja llega a una botella con el sensor de turbidez.
+- En un lateral pusimos la pantalla táctil, el buzzer y el relé de 10 A con la fuente del calentador.
+- Detrás quedan la válvula motorizada y una caja con toda la electrónica. La caja tiene dos zonas, la de 12 V arriba y la de control abajo, para que los cables de potencia no se crucen con los de señal.
+
+### 3.1. Proceso de montaje
+
+<table>
+  <tr>
+    <td align="center"><img src="documents/img/montaje/01_estructura.jpg" width="250"><br>1. Estructura</td>
+    <td align="center"><img src="documents/img/montaje/02_armario.jpg" width="250"><br>2. Armario montado</td>
+    <td align="center"><img src="documents/img/montaje/03_frontal.jpg" width="250"><br>3. Prototipo terminado</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="documents/img/montaje/04_lateral.jpg" width="250"><br>4. Lateral: pantalla, buzzer y calentador</td>
+    <td align="center"><img src="documents/img/montaje/05_trasera.jpg" width="250"><br>5. Parte de atrás</td>
+    <td align="center"><img src="documents/img/montaje/06_caja_electronica.jpg" width="250"><br>6. Caja de la electrónica</td>
+  </tr>
+</table>
 
 ## 4. Lista de componentes (Bill of Materials, BOM)
 
 | Componente / modelo | Fabricante | Ref. fabricante | Cantidad | Función | Proveedor |
 | --- | --- | --- | ---: | --- | --- |
 | ESP32 DevKit (módulo ESP32-WROOM-32D, USB por CP2102) | Espressif (módulo) | ESP32-WROOM-32D | 1 | Control y comunicaciones | Pendiente |
-| Módulo de 4 relés 5 V con optoacoplador y disparo alto/bajo | Keenso | SRD-05VDC-SL-C (10 A, 30 V DC) | 1 | Bomba, calentador y válvula | 9,59 € |
+| Módulo de 4 relés 5 V con optoacoplador y disparo alto/bajo | Keenso | SRD-05VDC-SL-C (10 A, 30 V DC) | 1 | Bomba, calentador y válvula | Amazon |
 | Sensor de nivel sin contacto | DFRobot | SEN0204 | 1 | Nivel del depósito 1 | Pendiente |
 | Sensor de turbidez | DFRobot | SEN0189 | 1 | Estado del agua usada (filtro) | Pendiente |
 | Sonda de temperatura sumergible | Maxim (Analog Devices) | DS18B20 | 1 | Temperatura del agua | Pendiente |
@@ -46,7 +67,7 @@ El firmware corre en un ESP32 con ESP-IDF y FreeRTOS. Se comunica con ThingsBoar
 | Protoboard para los 12 V | - | - | 1 | Raíles de 12 V, aparte de la lógica | Pendiente |
 | Cargador USB de 5 V y 2 A | - | - | 1 | ESP32, módulo de relés y sensores de 5 V | Pendiente |
 
-La placa de extensión STEMinds V1.0 (MCP23017 + ADS1115) y el relé Gravity DFR0017 ya no se usan (ver 9.2).
+La placa de extensión STEMinds V1.0 (MCP23017 + ADS1115) y el relé Gravity DFR0017 estaban en el diseño inicial, pero ya no los usamos (ver 9.2).
 
 ## 5. Arquitectura del sistema (SysML)
 
@@ -87,7 +108,7 @@ classDiagram
     SPockShower o-- ConfiguracionRemota
 ```
 
-El sistema es un único dispositivo. Los cinco subsistemas son bloques del mismo firmware en un solo ESP32, no nodos de red separados. La configuración remota está en la nube (ThingsBoard Cloud) y no forma parte del hardware.
+Todo es un único dispositivo. Los cinco subsistemas son partes del mismo firmware en un solo ESP32, no nodos de red separados. La configuración remota vive en ThingsBoard Cloud y no forma parte del hardware.
 
 | Subsistema | Componentes |
 | --- | --- |
@@ -99,7 +120,7 @@ El sistema es un único dispositivo. Los cinco subsistemas son bloques del mismo
 
 ### 5.2. Diagrama de bloques internos (IBD)
 
-Circuito del agua: el agua va del depósito 1 (con el calentador, el sensor de temperatura y la bomba) a la válvula, de ahí a la bandeja de la ducha y, por gravedad, al depósito 2, donde está el sensor de turbidez. El depósito 1 se llena a mano.
+El agua sale del depósito 1 (donde están el calentador, el sensor de temperatura y la bomba), pasa por la válvula y cae en la bandeja de la ducha. De ahí baja por gravedad al depósito 2, que es donde está el sensor de turbidez. El depósito 1 lo llenamos a mano.
 
 ```mermaid
 flowchart LR
@@ -127,13 +148,13 @@ flowchart LR
     GH["GitHub Releases"] -- "HTTPS (OTA)" --> DEV
 ```
 
-Telegram se integra a través de las reglas de ThingsBoard, no directamente con el ESP32.
+El ESP32 no habla con Telegram. Los mensajes salen de las reglas de ThingsBoard.
 
 ### 5.3. Arquitectura lógica del firmware
 
 #### Máquina de estados
 
-La lógica es una máquina de estados ([maquina_estados.c](main/control/maquina_estados.c)):
+Toda la lógica la lleva una máquina de estados ([maquina_estados.c](main/control/maquina_estados.c)):
 
 ```mermaid
 stateDiagram-v2
@@ -151,7 +172,7 @@ stateDiagram-v2
     ERROR --> REPOSO: reset
 ```
 
-Desde cualquier estado se pasa a ERROR si salta una condición de seguridad ([seguridad.c](main/control/seguridad.c)) o si no se pudieron configurar los GPIO de los relés.
+Desde cualquier estado se puede pasar a ERROR, si salta una condición de seguridad ([seguridad.c](main/control/seguridad.c)) o si no se han podido configurar los GPIO de los relés.
 
 | `estado` | Estado | Qué hace |
 | --- | --- | --- |
@@ -172,11 +193,11 @@ Desde cualquier estado se pasa a ERROR si salta una condición de seguridad ([se
 | 5 | `ERR_SENSOR_TEMP` | Más de 5 s seguidos sin lectura de temperatura mientras se calienta. |
 | 6 | `ERR_ACTUADORES` | No se pudieron configurar los GPIO de los relés. |
 
-"Nivel bajo", "calentando", "agua lista" y "filtro saturado" no son estados: son indicadores de la pantalla.
+"Nivel bajo", "calentando", "agua lista" y "filtro saturado" no son estados, solo indicadores de la pantalla.
 
 #### Módulos
 
-El código está en `main/`: el control en `main/control/`, los actuadores y el buzzer en `main/actuadores/`, la pantalla en `main/pantalla/`, los sensores en `main/sensores/` y la conectividad en `main/red/`. En `main/` quedan el arranque, `config.h` y `tipos.h`.
+Hemos repartido el código de `main/` en carpetas: el control en `main/control/`, los actuadores y el buzzer en `main/actuadores/`, la pantalla en `main/pantalla/`, los sensores en `main/sensores/` y la conectividad en `main/red/`. En `main/` solo quedan el arranque, `config.h` y `tipos.h`.
 
 | Archivo | Qué hace |
 | --- | --- |
@@ -194,21 +215,31 @@ El código está en `main/`: el control en `main/control/`, los actuadores y el 
 | [ota.c](main/red/ota.c) | Actualización OTA: comprobación, descarga, vuelta atrás y planificación diaria. |
 | [wifi_manager.c](main/red/wifi_manager.c) | Wi-Fi en modo estación, portal en modo AP para configurarla y SNTP. |
 
-Las constantes (pines, tiempos y umbrales) están en [config.h](main/config.h) y los tipos compartidos en [tipos.h](main/tipos.h).
+Los pines, tiempos y umbrales están en [config.h](main/config.h), y los tipos que usan varios módulos en [tipos.h](main/tipos.h).
 
 #### Pantalla
 
-Las pantallas se dibujan desde el ESP32 con LVGL ([pantalla.c](main/pantalla/pantalla.c)). El ESP32 elige la pantalla según el estado:
+Las pantallas las dibuja el propio ESP32 con LVGL ([pantalla.c](main/pantalla/pantalla.c)), y cuál se muestra depende del estado:
+
+<table>
+  <tr>
+    <td align="center"><img src="documents/img/pantalla/01_inicio.jpg" width="220"><br>Inicio (REPOSO)</td>
+    <td align="center"><img src="documents/img/pantalla/02_ducha.jpg" width="220"><br>Ducha (en LLENADO)</td>
+    <td align="center"><img src="documents/img/pantalla/03_error.jpg" width="220"><br>Error (depósito no llenado a tiempo)</td>
+  </tr>
+</table>
 
 | Pantalla | Estados | Contenido |
 | --- | --- | --- |
 | Inicio | REPOSO | Botón **Iniciar ducha**. |
-| Ducha | LLENADO a FILTRADO | Mensaje de estado, temperatura del agua con barra, LEDs de nivel bajo, agua lista, calentando y filtro, temperatura objetivo con botones **−** y **+**, **Aplicar** y **Detener**. |
+| Ducha | LLENADO a FILTRADO | Mensaje de estado, temperatura del agua con barra, LEDs de nivel bajo, agua lista, calentando y filtro, temperatura objetivo con botones **−** y **+**, **Aplicar** y **Parar (mantener)**. |
 | Error | ERROR | Causa del error y botón **Reiniciar**. |
 
-**−** y **+** cambian la temperatura objetivo de 0,5 en 0,5 °C, pero no se aplica hasta pulsar **Aplicar**. Un LED pequeño junto a Aplicar indica que hay un cambio sin aplicar, y a los 15 s sin pulsar se descarta. Iniciar, Detener y Reiniciar mandan las mismas órdenes que los RPC de ThingsBoard. En REPOSO, tras un minuto sin tocarla, la pantalla se apaga y deja dormir al chip; un toque (T_IRQ) la vuelve a encender.
+Con − y + la temperatura objetivo sube o baja de 0,5 en 0,5 °C, pero no cambia hasta pulsar Aplicar. Mientras hay un cambio sin aplicar se enciende un LED pequeño al lado del botón, y si pasan 15 s sin tocar nada el cambio se descarta. Iniciar, Parar (mantener) y Reiniciar mandan las mismas órdenes que los RPC de ThingsBoard.
 
-El táctil se calibra en el callback process_coordinates de pantalla.c con los valores TACTIL_* de config.h, medidos tocando las cuatro esquinas. Para recalibrar, poner TACTIL_DEBUG a 1 y leer el log.
+Parar (mantener) solo hace algo si se deja pulsado 1 s (`T_PULSACION_LARGA_MS` en [pantalla.c](main/pantalla/pantalla.c)). Lo cambiamos así porque el ruido del relé del calentador metía toques fantasma y nos paraba la ducha. En REPOSO, si nadie toca la pantalla en un minuto, se apaga y deja dormir al chip. Un toque (T_IRQ) la vuelve a encender, pero ese toque no pulsa ningún botón: lo ignoramos durante 1 s (`T_IGNORAR_TOQUE_US`).
+
+La táctil se calibra en el callback `process_coordinates` de pantalla.c, con los valores `TACTIL_*` de config.h que medimos tocando las cuatro esquinas. Para recalibrarla hay que poner `TACTIL_DEBUG` a 1 y mirar el log.
 
 #### Tareas de FreeRTOS
 
@@ -222,7 +253,7 @@ El táctil se calibra en el callback process_coordinates de pantalla.c con los v
 | `ota_task` | 3 | Solo durante una OTA | Descarga e instala el firmware. |
 | `ota_planif` | 2 | Siempre | Valida el firmware nuevo y lanza las comprobaciones de OTA. |
 
-La Wi-Fi, MQTT y lwIP tienen sus propias tareas dentro de ESP-IDF.
+Aparte de estas, la Wi-Fi, MQTT y lwIP crean sus propias tareas dentro de ESP-IDF.
 
 ### 5.4. Parámetros técnicos del firmware
 
@@ -267,13 +298,13 @@ La Wi-Fi, MQTT y lwIP tienen sus propias tareas dentro de ESP-IDF.
 
 **Herramienta:** Pendiente
 
-Diagrama de conexiones provisional; el esquema eléctrico definitivo del montaje con el DevKit está pendiente. El diseño del anteproyecto, con la Eduponics Mini, está en [documents/anteproyecto](documents/anteproyecto) (EasyEDA).
+De momento es un diagrama de conexiones provisional. El esquema eléctrico definitivo del montaje con el DevKit está pendiente. El diseño del anteproyecto, que era con la Eduponics Mini, está en [documents/anteproyecto](documents/anteproyecto) (EasyEDA).
 
-Hay tres alimentaciones:
+El montaje tiene tres alimentaciones:
 
-- **Cargador USB de 5 V y 2 A**: alimenta el DevKit. Del DevKit salen 3,3 V a la pantalla y al DS18B20, y 5 V (pin 5V) al DC+ del módulo de relés y a los sensores de nivel y turbidez.
-- **Fuente de 12 V y 2 A**: llega por el adaptador de jack. Su − va a una protoboard aparte, solo para los 12 V y separada de la de la lógica. El raíl + va a los COM de los relés 1, 2 y 3. El raíl − va al − de la bomba, al común de la válvula y al DC− del módulo de relé de 10 A. No hace falta unir el − de 12 V con el GND del DevKit: los relés aíslan los dos lados. Por la protoboard pasan menos de 0,5 A (bomba 0,25 A, válvula unos 0,17 A y la bobina del relé de 10 A). El circuito del calentador (unos 10 A) nunca pasa por la protoboard: va con cable grueso y bornas de tornillo, de su fuente al fusible, al relé de 10 A y al calentador.
-- **Fuente independiente de 12 V y 15 A**: solo el calentador, protegido por el fusible de su clavija de mechero.
+- Cargador USB de 5 V y 2 A. Alimenta el DevKit, y del DevKit salen 3,3 V para la pantalla y el DS18B20 y 5 V (pin 5V) para el DC+ del módulo de relés y los sensores de nivel y turbidez.
+- Fuente de 12 V y 2 A, que llega por el adaptador de jack. Su − va a una protoboard aparte, solo para los 12 V y separada de la de la lógica. El raíl + va a los COM de los relés 1, 2 y 3. El raíl − va al − de la bomba, al común de la válvula y al DC− del módulo de relé de 10 A. No hace falta unir el − de 12 V con el GND del DevKit, porque los relés aíslan los dos lados. Por esta protoboard pasan menos de 0,5 A (bomba 0,25 A, válvula unos 0,17 A y la bobina del relé de 10 A). El circuito del calentador, de unos 10 A, nunca pasa por la protoboard: va con cable grueso y bornas de tornillo desde su fuente al fusible, al relé de 10 A y al calentador.
+- Fuente independiente de 12 V y 15 A, solo para el calentador, protegida por el fusible de su clavija de mechero.
 
 Cada bobina SRD-05VDC del módulo de relés gasta unos 0,36 W (≈ 72 mA a 5 V), según el datasheet de Songle.
 
@@ -301,7 +332,7 @@ Tal como están en [config.h](main/config.h):
 | IO26 | Táctil XPT2046 | T_CS | Selección de la táctil (1 MHz) |
 | IO13 | Táctil XPT2046 | T_IRQ | Toque; despierta del light sleep |
 
-Por qué estos pines (también está en [config.h](main/config.h)):
+Elegimos estos pines por lo siguiente (también lo explicamos en [config.h](main/config.h)):
 
 - GPIO32 y GPIO33 quedan libres al quitar el I2C de la placa de extensión.
 - GPIO16 y GPIO17 sirven en el módulo WROOM; en un WROVER los ocupa la PSRAM.
@@ -311,21 +342,21 @@ Por qué estos pines (también está en [config.h](main/config.h)):
 
 ### 6.3. Detalles de los módulos
 
-La placa original, la STEMinds Eduponics Mini, se averió (regulador de 3,3 V en cortocircuito), y después la placa de extensión dejó de dar 3,3 V a sus chips (ver 9.2). El montaje actual usa un **ESP32 DevKit** con los actuadores y sensores conectados directamente a sus GPIO.
+Empezamos con una STEMinds Eduponics Mini, pero se nos averió (regulador de 3,3 V en cortocircuito). Después la placa de extensión dejó de dar 3,3 V a sus chips (ver 9.2). Por eso el montaje actual usa un ESP32 DevKit con los actuadores y los sensores conectados directamente a sus GPIO.
 
-- **Módulo de 4 relés de 5 V** Keenso (SRD-05VDC-SL-C, 10 A a 30 V DC, con optoacoplador). Jumpers S1–S4 en «High»: cada relé se activa con nivel alto en su IN. Las bobinas se alimentan del pin 5V del DevKit y cada IN va directo a un GPIO.
-- **Bomba** de 12 V sumergible, en el relé 1. No puede funcionar en seco.
-- **Válvula motorizada** de 12 V, en el relé 3: COM a +12 V fijo, NO al cable que abre y NC al que cierra, así que relé activado = válvula abierta.
-- **Calentador** de inmersión de 12 V y 120 W (unos 10 A). Lo conmuta un módulo de relé de 10 A con bobina de 12 V (SRD-12VDC-SL-C, 10 A a 30 V DC), activado por el relé 2 del módulo de 4 relés. El circuito del calentador va aparte, con su propia fuente.
-- **Buzzer** activo, directo a GPIO14 y activo en alto.
-- **Sensor de nivel** DFRobot SEN0204, sin contacto.
-- **Sensor de turbidez** DFRobot SEN0189. Da hasta unos 4,5 V y va al ADC1 del ESP32 (GPIO34) por un divisor 10k/10k. Va siempre alimentado desde los 5 V del DevKit.
-- **Sensor de temperatura** DS18B20 (OneWire).
-- **Pantalla** TFT de 3,5" y 320×480 por SPI, con controlador ILI9488 y táctil resistiva XPT2046 (módulo tipo MSP3520). Va a 3,3 V.
+- Módulo de 4 relés de 5 V Keenso (SRD-05VDC-SL-C, 10 A a 30 V DC, con optoacoplador). Tiene los jumpers S1–S4 en «High», así que cada relé se activa con nivel alto en su IN. Las bobinas se alimentan del pin 5V del DevKit y cada IN va directo a un GPIO.
+- Bomba sumergible de 12 V, en el relé 1. No puede funcionar en seco.
+- Válvula motorizada de 12 V, en el relé 3. El COM va a +12 V fijo, el NO al cable que abre y el NC al que cierra, de modo que relé activado = válvula abierta.
+- Calentador de inmersión de 12 V y 120 W (unos 10 A). Lo conmuta un módulo de relé de 10 A con bobina de 12 V (SRD-12VDC-SL-C, 10 A a 30 V DC), que a su vez activa el relé 2 del módulo de 4 relés. Su circuito va aparte, con su propia fuente.
+- Buzzer activo, directo a GPIO14 y activo en alto.
+- Sensor de nivel DFRobot SEN0204, sin contacto.
+- Sensor de turbidez DFRobot SEN0189. Da hasta unos 4,5 V y entra al ADC1 del ESP32 (GPIO34) por un divisor 10k/10k. Siempre está alimentado desde los 5 V del DevKit.
+- Sensor de temperatura DS18B20, por OneWire.
+- Pantalla TFT de 3,5" y 320×480 por SPI, con controlador ILI9488 y táctil resistiva XPT2046 (módulo tipo MSP3520). Va a 3,3 V.
 
 ## 7. Casos de uso y vídeos demostrativos
 
-**🎬 Vídeo general del proyecto:** Pendiente
+Vídeo general del proyecto: Pendiente
 
 | ID | Caso de uso | Acción del usuario o evento | Resultado esperado | Vídeo (MM:SS) | Evidencia visual |
 | --- | --- | --- | --- | :---: | --- |
@@ -340,7 +371,7 @@ La placa original, la STEMinds Eduponics Mini, se averió (regulador de 3,3 V en
 
 ## 8. EVIDENCIAS sobre implementación de los retos de la asignatura
 
-**Sí** significa que la funcionalidad está implementada; **No** que no se ha hecho. Lo implementado en el firmware compila en el CI, pero falta probarlo con el montaje final (sección 9.4).
+"Sí" quiere decir que la funcionalidad está implementada y "No", que no la hemos hecho. Todo lo del firmware compila en el CI, pero aún falta probarlo con el montaje final (sección 9.3).
 
 | Funcionalidad | ¿Implementado? | Descripción / evidencia |
 | --- | :---: | --- |
@@ -377,15 +408,17 @@ La placa original, la STEMinds Eduponics Mini, se averió (regulador de 3,3 V en
 
 *Pendiente: captura del portal.*
 
-Sin Wi-Fi guardada, o si la guardada no llega a conectar tras 10 intentos, la placa abre la red abierta `ESP32_SBC26M14` con un portal para introducir el SSID y la contraseña ([wifi_manager.c](main/red/wifi_manager.c)). Las credenciales se guardan en SPIFFS y la placa se reinicia. El token de ThingsBoard no se configura aquí: va en `menuconfig` (sección 11).
+Si no hay Wi-Fi guardada, o si la guardada no conecta después de 10 intentos, la placa abre la red `ESP32_SBC26M14` (sin contraseña) con un portal donde se mete el SSID y la contraseña ([wifi_manager.c](main/red/wifi_manager.c)). Las credenciales se guardan en SPIFFS y la placa se reinicia. El token de ThingsBoard no se configura aquí, va en `menuconfig` (sección 11).
 
 ### 8.2. Plataforma IoT: paneles y reglas
 
 ![Panel de ThingsBoard](documents/thingsboard/panel_s-pockshower.png)
 
-El panel muestra el estado y el error como texto, la temperatura actual y la objetivo, si hay agua, si el filtro está saturado, la turbidez y la gráfica de temperatura de los últimos 30 minutos. Tiene botones RPC para **Iniciar ducha**, **Detener** y **Reset**, un deslizador para la temperatura objetivo (20 a 45 °C) y la lista de alarmas. El botón **Mantenimiento** abre una segunda vista con la versión del firmware, el botón de OTA, la cadencia de telemetría y el histórico de turbidez ([captura](documents/thingsboard/panel_s-pockshower_mantenimiento.png)).
+En el panel se ven el estado y el error como texto, la temperatura actual y la objetivo, si hay agua, si el filtro está saturado, la turbidez y la gráfica de temperatura de los últimos 30 minutos. Tiene botones RPC para Iniciar ducha, Detener y Reset, un deslizador para la temperatura objetivo (20 a 45 °C) y la lista de alarmas. El botón Mantenimiento abre una segunda vista con la versión del firmware, el botón de OTA, la cadencia de telemetría y el histórico de turbidez ([captura](documents/thingsboard/panel_s-pockshower_mantenimiento.png)).
 
-Un campo calculado ([calculated_field_textos.json](documents/thingsboard/calculated_field_textos.json)) traduce los códigos `estado` y `error` a texto para el panel.
+Para la demo añadimos tres botones más: Simular agua limpia (10 %), Simular agua turbia (85 %) y Simular sobretemperatura. Los de turbidez hacen falta porque en la maqueta el sensor no llega a tocar el agua. El de sobretemperatura sirve para enseñar el corte a 55 °C sin tener que calentar el agua hasta ahí.
+
+Los códigos `estado` y `error` se pasan a texto con un campo calculado ([calculated_field_textos.json](documents/thingsboard/calculated_field_textos.json)).
 
 #### Reglas de alarma
 
@@ -396,13 +429,13 @@ Están en el perfil del dispositivo ([device_profile_s-pockshower.json](document
 | Agua demasiado caliente | Crítica | `temp` > 50 °C | `temp` < 45 °C |
 | Ducha en error | Crítica | `estado` = 5 (ERROR); el detalle lleva el código de `error` | La ducha sale de ERROR |
 | Sin agua con la ducha en marcha | Mayor | `nivel_ok` = no en PRECALENTAMIENTO o DUCHA | `nivel_ok` = sí |
-| Filtro saturado | Aviso | `filtro_saturado` = sí | `filtro_saturado` = no |
+| Agua turbia | Aviso | `filtro_saturado` = sí | `filtro_saturado` = no |
 
-La alarma de agua caliente salta a 50 °C, antes del corte del firmware a 55 °C, como aviso previo.
+La alarma de agua caliente salta a 50 °C, antes del corte del firmware a 55 °C, para que sirva de aviso previo.
 
 #### Telemetría
 
-Se publica en `v1/devices/me/telemetry`. En REPOSO y ERROR, cada 60 s. En las fases activas, con la cadencia de `setCadencia` (1 s por defecto). En cada cambio de estado se envía al momento.
+Se publica en `v1/devices/me/telemetry`. En REPOSO y ERROR se envía cada 60 s, y en las fases activas con la cadencia de `setCadencia` (1 s por defecto). Cuando cambia el estado se manda en ese mismo momento.
 
 | Clave | Tipo | Notas |
 | --- | --- | --- |
@@ -425,18 +458,20 @@ Se publica en `v1/devices/me/telemetry`. En REPOSO y ERROR, cada 60 s. En las fa
 | `reset` | - | Sale de ERROR. |
 | `setCadencia` | número, 1–3600 | Segundos entre envíos de telemetría en las fases activas. |
 | `startOTA` | - | Comprueba si hay una versión nueva (solo en REPOSO). |
+| `simularTurbidez` | número, hasta 100 | Solo para la demo. Fija la turbidez a ese porcentaje y la mide en el momento, sin esperar al FILTRADO. Con un valor negativo se vuelve al sensor. |
+| `simularSobretemp` | - | Solo para la demo. Finge que el agua está a 60 °C (`SIM_TEMP_C`) para que salte el corte por sobretemperatura. Se quita con `reset`. |
 
 La respuesta es `{"status": ...}` con `ok`, `rechazado`, `comando_invalido` o `json_invalido`.
 
 ### 8.3. Telegram
 
-Las alarmas se envían a un bot de Telegram desde ThingsBoard, no desde el ESP32. La cadena raíz pasa los eventos de alarma a la cadena [Telegram](documents/thingsboard/rule_chain_telegram.json), que:
+Los avisos de Telegram los manda ThingsBoard, no el ESP32. La cadena raíz pasa los eventos de alarma a la cadena [Telegram](documents/thingsboard/rule_chain_telegram.json), que hace esto:
 
 1. Filtra los mensajes que son alarmas (nodo *Es alarma*).
 2. Compone el texto con un script TBEL: `S-PockShower: <alarma> (<gravedad>) - <detalle>`.
 3. Lo envía con un nodo **REST API Call** a `https://api.telegram.org/bot<TOKEN_BOT>/sendMessage`.
 
-El token del bot y el `chat_id` solo están en ThingsBoard: en el archivo exportado van como `<TOKEN_BOT>` y `<CHAT_ID>`.
+El token del bot y el `chat_id` solo están en ThingsBoard. En el archivo exportado los hemos cambiado por `<TOKEN_BOT>` y `<CHAT_ID>`.
 
 *Pendiente: captura de un aviso recibido en Telegram.*
 
@@ -454,11 +489,13 @@ El token del bot y el `chat_id` solo están en ThingsBoard: en el archivo export
 | Mecanismo de activación manual | ThingsBoard: RPC `startOTA` (botón de la vista de mantenimiento) o asignando la versión en el panel de OTA |
 | Control de versiones | `PROJECT_VER` en el [CMakeLists.txt](CMakeLists.txt) raíz y etiquetas `vX.Y.Z`, comprobadas en el CI. Solo se instalan versiones más nuevas que la instalada |
 
-**Política de actualización:**
+Política de actualización:
 
-La placa solo empieza una actualización en REPOSO, y si mientras descarga empieza una ducha, espera a que vuelva a REPOSO o a ERROR para reiniciar. La descarga se escribe en la partición OTA libre (`ota_0` u `ota_1`) y, al reiniciar, la versión nueva queda pendiente de validar: si no conecta con ThingsBoard en 5 minutos con Wi-Fi, el bootloader vuelve sola a la anterior y la placa envía `fw_state: FAILED`. El estado de la actualización se publica en los atributos de cliente `current_fw_title`, `current_fw_version`, `fw_state` (`DOWNLOADING`, `DOWNLOADED`, `VERIFIED`, `UPDATING`, `UPDATED` o `FAILED`) y `fw_error`. Desde el panel de OTA de ThingsBoard se asigna una versión con los atributos compartidos `fw_title`, `fw_version` y `fw_url`, creando el paquete con **URL externa** (la de la Release).
+La placa solo empieza una actualización en REPOSO. Si durante la descarga alguien empieza una ducha, espera a que vuelva a REPOSO o a ERROR antes de reiniciar. Lo descargado se escribe en la partición OTA libre (`ota_0` u `ota_1`) y, al reiniciar, la versión nueva queda pendiente de validar. Si no conecta con ThingsBoard en 5 minutos con Wi-Fi, el bootloader vuelve solo a la anterior y la placa envía `fw_state: FAILED`.
 
-Para publicar una versión:
+El estado de la actualización se publica en los atributos de cliente `current_fw_title`, `current_fw_version`, `fw_state` (`DOWNLOADING`, `DOWNLOADED`, `VERIFIED`, `UPDATING`, `UPDATED` o `FAILED`) y `fw_error`. Desde el panel de OTA de ThingsBoard se puede asignar una versión con los atributos compartidos `fw_title`, `fw_version` y `fw_url`; el paquete hay que crearlo con URL externa (la de la Release).
+
+Para publicar una versión hacemos esto:
 
 1. En una rama, subir `PROJECT_VER` en el [CMakeLists.txt](CMakeLists.txt) raíz (por ejemplo, de `1.1.0` a `1.2.0`) y fusionarla en `main`.
 2. Crear la etiqueta y subirla:
@@ -471,16 +508,16 @@ Para publicar una versión:
 
 3. GitHub Actions comprueba que la etiqueta coincide con `PROJECT_VER`, compila y publica `S_PockShower.bin` en una Release.
 
-No publicar nunca un binario sin cambiar la versión, ni repetir un número de versión.
+Nunca hay que publicar un binario sin cambiar la versión, ni repetir un número de versión.
 
 - [Implementación de la actualización OTA](main/red/ota.c)
 - Vídeo demostrativo de actualización OTA: Pendiente
 
 ### 8.5. Política de ahorro energético
 
-La ducha pasa casi todo el tiempo en REPOSO. Ahí la telemetría baja a un envío por minuto, la máquina de estados a un ciclo por segundo, el sensor de temperatura a una lectura por minuto y el chip entra en light sleep con frecuencia dinámica, sin perder la conexión con ThingsBoard. Mientras se usa la pantalla, el light sleep se bloquea; tras un minuto sin tocarla en REPOSO se apaga y el chip puede dormir, y un toque la despierta. No se usa deep sleep porque la placa tiene que responder en todo momento a un RPC o a la pantalla.
+La ducha pasa casi todo el tiempo en REPOSO, así que es ahí donde ahorramos. En REPOSO la telemetría baja a un envío por minuto, la máquina de estados a un ciclo por segundo y el sensor de temperatura a una lectura por minuto. El chip entra en light sleep con frecuencia dinámica y no pierde la conexión con ThingsBoard. Mientras alguien usa la pantalla el light sleep está bloqueado; al minuto sin tocarla se apaga y el chip ya puede dormir. Un toque la despierta. No usamos deep sleep porque la placa tiene que poder responder en cualquier momento a un RPC o a la pantalla.
 
-El calentador (120 W, unos 10 A) es casi todo el consumo, así que va con su fuente propia. La justificación, las estimaciones y el balance de potencia están en [politica_consumo.md](documents/politica_consumo.md).
+Casi todo el consumo es del calentador (120 W, unos 10 A), y por eso lleva su propia fuente. Las cuentas, las estimaciones y el balance de potencia están en [politica_consumo.md](documents/politica_consumo.md).
 
 ## 9. Limitaciones y aspectos de mejora
 
@@ -491,7 +528,8 @@ El calentador (120 W, unos 10 A) es casi todo el consumo, así que va con su fue
 | La conexión MQTT con ThingsBoard no va cifrada | El token del dispositivo viaja en claro | `mqtts://` con TLS |
 | Un RPC responde `ok` cuando el comando entra en la cola, no cuando se ejecuta | El panel puede dar por hecha una orden que luego se rechaza | Responder cuando la máquina de estados ejecuta el comando |
 | Sin termostato de respaldo en el calentador | No hay corte independiente del firmware | Termostato bimetálico en serie con el calentador |
-| En REPOSO, tras un minuto sin tocar la pantalla, se apaga | El primer toque solo la enciende | Atender también el primer toque |
+| En REPOSO, tras un minuto sin tocar la pantalla, se apaga | El primer toque solo la enciende (lo hicimos así a propósito, para no pulsar un botón sin querer) | Ninguna por ahora |
+| En la maqueta el sensor de turbidez no llega a tocar el agua | En la demo la turbidez se simula con `simularTurbidez` | Recolocar el sensor en la botella |
 | Montaje con cables Dupont | Conexiones que se pueden soltar | PCB propia |
 | Consumo sin medir | Las cifras de consumo son estimaciones | Medirlo (ver [politica_consumo.md](documents/politica_consumo.md)) |
 | Turbidez y apertura de la válvula sin calibrar | Los umbrales salen del datasheet y el retardo de la bomba es provisional | Calibrar el sensor y cronometrar la válvula |
@@ -500,7 +538,7 @@ El calentador (120 W, unos 10 A) es casi todo el consumo, así que va con su fue
 
 ### 9.1. Seguridad
 
-Física y eléctrica:
+Seguridad física y eléctrica:
 
 | Medida | Cómo se consigue |
 | --- | --- |
@@ -514,7 +552,7 @@ Física y eléctrica:
 | Válvula | Relé apagado = válvula cerrada (NC al cable que cierra). |
 | Calentador | Fuente propia de 12 V y 15 A, fusible en la clavija y relé de 10 A, activado por el relé 2 del módulo. |
 
-Comunicaciones:
+Seguridad en las comunicaciones:
 
 | Aspecto | Estado |
 | --- | --- |
@@ -527,30 +565,31 @@ Comunicaciones:
 
 | Problema | Consecuencia | Solución |
 | --- | --- | --- |
-| La válvula era de bola motorizada, no de solenoide. | Tarda unos segundos en abrir y cerrar. | La bomba arranca con retardo y se quitó la recirculación. |
-| La Eduponics Mini se quemó el 8/12 (cortocircuito en el regulador U102). | Sin placa principal. | ESP32 DevKit conectado a la extensión por cables Dupont. |
-| 18/12: la placa de extensión no daba 3,3 V a sus chips (MCP23017 a 1 V con 5 V en J5). | Sin relés, buzzer ni turbidez. | Se sustituye por un módulo de 4 relés controlado por GPIO y la turbidez pasa al ADC del ESP32. |
-| La pantalla 4D Systems dejó de responder (Workshop4 y PmmC Loader). | Sin interfaz local. | Pantalla TFT SPI ILI9488 con LVGL. El anuncio decía ILI9341 por error. |
-| El toque de la pantalla salía en otro sitio: los ejes de la táctil no coinciden con los de la pantalla. | Botones que no respondían donde se pulsaba. | 20/12: calibración tocando las cuatro esquinas (`TACTIL_*` en config.h, callback `process_coordinates`). |
+| La válvula resultó ser de bola motorizada, no de solenoide. | Tarda unos segundos en abrir y cerrar. | Hicimos que la bomba arranque con retardo y quitamos la recirculación. |
+| La Eduponics Mini se quemó el 8/12 (cortocircuito en el regulador U102). | Nos quedamos sin placa principal. | El 9/12 pasamos a un ESP32 DevKit conectado a la extensión con cables Dupont. |
+| El 18/12 vimos que la placa de extensión no daba 3,3 V a sus chips (el MCP23017 estaba a 1 V con 5 V en J5), así que no detectaba ni el MCP23017 ni el ADS1115 por I2C. | Sin relés, buzzer ni turbidez. | El 19/12 la cambiamos por un módulo de 4 relés de Amazon controlado por GPIO y pasamos la turbidez al ADC del ESP32. |
+| La pantalla 4D Systems dejó de responder (ni Workshop4 ni el PmmC Loader la detectaban). | Sin interfaz local. | El 15/12 la cambiamos por una TFT SPI ILI9488 con LVGL. El anuncio decía ILI9341, pero era un error. |
+| Los toques salían en otro sitio, porque los ejes de la táctil no coinciden con los de la pantalla. | Los botones no respondían donde se pulsaba. | El 20/12 la calibramos tocando las cuatro esquinas (`TACTIL_*` en config.h, callback `process_coordinates`). |
+| El ruido del relé del calentador metía toques fantasma en la pantalla. | Se podía parar la ducha sin que nadie tocara nada. | El 21/12 pusimos pulsación larga de 1 s en Parar (mantener). |
 | El portal Wi-Fi daba «HTTP 431 Request Header Fields Too Large» con algunos navegadores. | No se podía guardar la Wi-Fi. | `CONFIG_HTTPD_MAX_REQ_HDR_LEN=2048` en sdkconfig.defaults. |
 | El calentador consume unos 10 A. | Las fuentes del laboratorio no llegan. | Fuente propia de 15 A, fusible y relé de 10 A. |
-| Al principio hubo commits directos a `main`. | Cambios sin revisar ni compilar. | Rama + PR + CI en verde + squash. |
+| Al principio hicimos commits directos a `main`. | Entraban cambios sin revisar ni compilar. | Pasamos a trabajar con rama, PR, CI en verde y squash. |
 
-Todo esto retrasó las pruebas con hardware real a la última semana.
+El hardware fue lo que más nos frenó. Empezamos el firmware de la placa de extensión el 24/11, y en diciembre se nos quemó la Eduponics (8/12), dejó de funcionar la pantalla 4D (la cambiamos el 15/12) y al final la propia extensión se quedó sin 3,3 V (18/12). Cada cambio de placa nos obligó a rehacer pines y drivers, y por eso las pruebas con el hardware real se quedaron para la última semana. Cuántos días nos retrasó cada problema: Pendiente.
 
 ### 9.3. Estado actual
 
-Hecho, sin probar en hardware: montaje con el ESP32 DevKit y el módulo de 4 relés; actuadores y sensores; máquina de estados con desconexión de seguridad; pantalla táctil y buzzer; ThingsBoard (telemetría, RPC y atributos); OTA con vuelta atrás; gestión de consumo.
+Tenemos hecho, aunque sin probar del todo en el hardware, el montaje con el ESP32 DevKit y el módulo de 4 relés, los actuadores y los sensores, la máquina de estados con la desconexión de seguridad, la pantalla táctil y el buzzer, ThingsBoard (telemetría, RPC y atributos), la OTA con vuelta atrás y la gestión de consumo. La pantalla ya la hemos probado en la placa: la táctil está calibrada y las fotos del apartado 5.3 son de ella funcionando.
 
-Hecho en ThingsBoard: panel, alarmas y aviso por Telegram, exportados en [documents/thingsboard](documents/thingsboard).
+En ThingsBoard están hechos el panel, las alarmas y el aviso por Telegram, y los hemos exportado a [documents/thingsboard](documents/thingsboard).
 
-Pendiente:
+Nos falta:
 
 - Pruebas con el montaje, ordenadas por seguridad en la issue [#5](https://github.com/r-nunop/esp-shower/issues/5): lógica sin 12 V; después relés, válvula y bomba con 12 V; y el calentador lo último, solo después de comprobar que los relés se activan con nivel alto (jumpers en «High») y el sensor de nivel.
-- Comprobar los colores de la pantalla (`PANTALLA_INVERTIR_COLOR`). La táctil ya está calibrada (20/12).
+- Comprobar los colores de la pantalla (`PANTALLA_INVERTIR_COLOR`). En la foto de la pantalla de ducha la barra de temperatura sale roja y el LED de nivel bajo azul, y habría que ver si son los colores que pusimos en pantalla.c.
 - Cronometrar la apertura de la válvula y calibrar el sensor de turbidez.
 - Esquema eléctrico del montaje actual.
-- Fotos, capturas y vídeo de la entrega (secciones 3, 6.1, 7, 8.1 y 8.3).
+- Fotos, capturas y vídeo de la entrega (secciones 6.1, 7, 8.1 y 8.3).
 
 ## 10. Coste y dedicación reales
 
@@ -575,7 +614,7 @@ Pendiente:
 | Cargador USB de 5 V y 2 A | 1 | ND | ND | ND | ND |
 | **Total** | | | | **ND** | **ND** |
 
-ND = no disponible todavía. La placa de extensión V1.0 y el relé Gravity DFR0017 ya no se usan y no están en la tabla.
+ND = no disponible todavía. La placa de extensión V1.0 y el relé Gravity DFR0017 no están en la tabla porque ya no los usamos.
 
 ### 10.2. Horas de trabajo reales (horas-persona)
 
@@ -591,10 +630,10 @@ ND = no disponible todavía. La placa de extensión V1.0 y el relé Gravity DFR0
 
 ## 11. Especificar versiones de software y librerías utilizadas
 
-- **IDE**: Pendiente
-- **ESP-IDF**: v5.3.1 (la del CI). Necesita 5.2 o posterior.
-- **Plataforma IoT**: ThingsBoard Cloud (EU), v4.4.2.
-- **CI**: GitHub Actions ([build.yml](.github/workflows/build.yml)), que compila cada push y cada pull request y publica las Releases.
+- IDE: Pendiente
+- ESP-IDF: v5.3.1, la misma que usa el CI. Necesita la 5.2 o posterior.
+- Plataforma IoT: ThingsBoard Cloud (EU), v4.4.2.
+- CI: GitHub Actions ([build.yml](.github/workflows/build.yml)). Compila cada push y cada pull request y publica las Releases.
 
 ### 11.1. Componentes de ESP-IDF
 
@@ -617,7 +656,7 @@ ND = no disponible todavía. La placa de extensión V1.0 y el relé Gravity DFR0
 
 ### 11.2. Componentes externos
 
-Declarados en [idf_component.yml](main/idf_component.yml) y descargados por el gestor de componentes de ESP-IDF. Las versiones son las restricciones de ese archivo; la versión exacta descargada queda en `dependencies.lock`, que no se sube al repositorio.
+Están declarados en [idf_component.yml](main/idf_component.yml) y los descarga el gestor de componentes de ESP-IDF. Las versiones de la tabla son las restricciones de ese archivo. La versión exacta que se descarga queda en `dependencies.lock`, que no subimos al repositorio.
 
 | Componente | Versión | Uso |
 | --- | --- | --- |
@@ -630,7 +669,7 @@ Declarados en [idf_component.yml](main/idf_component.yml) y descargados por el g
 
 ### 11.3. Drivers propios
 
-Ya no hay drivers propios: los relés y el buzzer van por GPIO con `driver/gpio.h` ([actuadores.c](main/actuadores/actuadores.c)) y la turbidez por el ADC con `esp_adc` ([sensor_turbidez.c](main/sensores/sensor_turbidez.c)).
+Ya no tenemos drivers propios. Los de I2C, MCP23017 y ADS1115 los quitamos al dejar la placa de extensión. Ahora los relés y el buzzer van por GPIO con `driver/gpio.h` ([actuadores.c](main/actuadores/actuadores.c)) y la turbidez por el ADC con `esp_adc` ([sensor_turbidez.c](main/sensores/sensor_turbidez.c)).
 
 ### 11.4. Compilar y flashear
 
@@ -651,10 +690,10 @@ En `menuconfig`, menú **S-PockShower** ([Kconfig.projbuild](main/Kconfig.projbu
 | `OTA_HORA_DIARIA` | 3 | Hora (de Madrid) de la comprobación diaria de OTA. |
 | `SHOWER_LIGHT_SLEEP` | Activado | Light sleep automático en REPOSO. |
 
-**Borrar el `sdkconfig` local** antes de compilar si ya existía. `sdkconfig.defaults` no cambia un `sdkconfig` que ya existe, y sin borrarlo no se activan la vuelta atrás de la OTA ni la gestión de energía. Comprobar que en el `sdkconfig` nuevo aparecen `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y` y `CONFIG_PM_ENABLE=y`.
+**Si ya tenéis un `sdkconfig` local, borradlo antes de compilar.** `sdkconfig.defaults` no cambia un `sdkconfig` que ya existe, y si no se borra no se activan ni la vuelta atrás de la OTA ni la gestión de energía. En el `sdkconfig` nuevo tienen que aparecer `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y` y `CONFIG_PM_ENABLE=y`.
 
-`sdkconfig.defaults` pone `CONFIG_HTTPD_MAX_REQ_HDR_LEN=2048`, porque el portal Wi-Fi daba «HTTP 431 Request Header Fields Too Large» con algunos navegadores. Igual que lo anterior, solo se aplica al regenerar el `sdkconfig`; si no, hay que cambiarlo en `menuconfig` → Component config → HTTP Server → Max HTTP Request Header Length.
+`sdkconfig.defaults` también pone `CONFIG_HTTPD_MAX_REQ_HDR_LEN=2048`, porque el portal Wi-Fi daba «HTTP 431 Request Header Fields Too Large» con algunos navegadores. Pasa lo mismo que antes: solo se aplica al regenerar el `sdkconfig`. Si no, hay que cambiarlo a mano en `menuconfig` → Component config → HTTP Server → Max HTTP Request Header Length.
 
-El primer flasheo por USB instala también el bootloader y la [tabla de particiones](partitions.csv). La OTA no los actualiza. Después de ese flasheo la placa arranca en modo AP (`ESP32_SBC26M14`) para configurar la Wi-Fi.
+El primer flasheo por USB instala también el bootloader y la [tabla de particiones](partitions.csv), que la OTA no actualiza. Después de ese flasheo la placa arranca en modo AP (`ESP32_SBC26M14`) para configurar la Wi-Fi.
 
-Para importar la configuración de ThingsBoard, ver [documents/thingsboard/README.md](documents/thingsboard/README.md).
+La configuración de ThingsBoard se importa siguiendo [documents/thingsboard/README.md](documents/thingsboard/README.md).
