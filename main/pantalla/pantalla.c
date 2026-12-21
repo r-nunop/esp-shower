@@ -28,6 +28,12 @@ static const char *TAG = "PANTALLA";
 #define T_EDICION_US      (15 * 1000000LL)
 // En REPOSO se apaga la pantalla y se deja dormir al chip tras este tiempo sin tocarla
 #define T_ACTIVA_US       (60 * 1000000LL)
+// El toque que despierta la pantalla no cuenta como pulsación: si no, al soltar el dedo
+// se pulsaba el botón que hubiera debajo (p. ej. Iniciar en la pantalla de inicio)
+#define T_IGNORAR_TOQUE_US (1000 * 1000LL)
+// Detener va con pulsación larga: el ruido del relé del calentador mete toques fantasma
+// en la táctil y alguno paraba la ducha
+#define T_PULSACION_LARGA_MS 1000
 
 #define BARRA_MIN_C       0
 #define BARRA_MAX_C       60
@@ -59,10 +65,12 @@ static esp_pm_lock_handle_t sin_light_sleep = NULL;
 static bool lock_tomado = false;
 static bool encendida = true;
 static volatile bool toque_dormida = false;
+static estado_t ult_estado = EST_REPOSO;
 
 // Compartido entre la tarea de LVGL (botones) y fsm_task
 static portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
 static int64_t t_actividad_us = 0;
+static int64_t t_encendido_us = 0;
 static float t_obj_actual = TEMP_OBJETIVO_DEFECTO;
 static bool editando = false;
 static float t_editada = TEMP_OBJETIVO_DEFECTO;
@@ -115,6 +123,10 @@ static void al_pulsar(lv_event_t *ev)
     float t_nueva = 0.0f;
 
     marcar_actividad();
+    portENTER_CRITICAL(&mux);
+    bool recien_encendida = ahora - t_encendido_us < T_IGNORAR_TOQUE_US;
+    portEXIT_CRITICAL(&mux);
+    if (recien_encendida) return;
 
     portENTER_CRITICAL(&mux);
     float base = editando ? t_editada : t_obj_actual;
@@ -173,7 +185,8 @@ static lv_obj_t *boton(lv_obj_t *padre, const char *txt, const lv_font_t *fuente
     lv_obj_set_size(b, ancho, alto);
     lv_obj_set_style_bg_color(b, lv_color_hex(color), 0);
     lv_obj_set_style_bg_color(b, lv_color_hex(COLOR_GRIS), LV_STATE_DISABLED);
-    lv_obj_add_event_cb(b, al_pulsar, LV_EVENT_CLICKED, (void *)(intptr_t)id);
+    lv_event_code_t evento = id == BTN_DETENER ? LV_EVENT_LONG_PRESSED : LV_EVENT_CLICKED;
+    lv_obj_add_event_cb(b, al_pulsar, evento, (void *)(intptr_t)id);
     lv_obj_t *l = lv_label_create(b);
     lv_label_set_text(l, txt);
     lv_obj_set_style_text_font(l, fuente, 0);
@@ -234,7 +247,7 @@ static void crear_ducha(void)
     lv_led_off(led_pendiente);
     lv_obj_align(led_pendiente, LV_ALIGN_TOP_MID, 115, 369);
 
-    b = boton(s, "Detener", &lv_font_montserrat_28, COLOR_ROJO, 300, 56, BTN_DETENER);
+    b = boton(s, "Parar (mantener)", &lv_font_montserrat_28, COLOR_ROJO, 300, 56, BTN_DETENER);
     lv_obj_align(b, LV_ALIGN_TOP_MID, 0, 414);
 }
 
@@ -297,6 +310,9 @@ static void encender(void)
     lvgl_port_resume();
     retroiluminacion(true);
     encendida = true;
+    portENTER_CRITICAL(&mux);
+    t_encendido_us = esp_timer_get_time();
+    portEXIT_CRITICAL(&mux);
     marcar_actividad();
 }
 
@@ -427,7 +443,9 @@ void pantalla_init(void)
         return;
     }
     const lvgl_port_touch_cfg_t touch_cfg = { .disp = disp, .handle = tactil };
-    if (lvgl_port_add_touch(&touch_cfg) == NULL) ESP_LOGW(TAG, "Sin táctil");
+    lv_indev_t *indev = lvgl_port_add_touch(&touch_cfg);
+    if (indev == NULL) ESP_LOGW(TAG, "Sin táctil");
+    else lv_indev_set_long_press_time(indev, T_PULSACION_LARGA_MS);
 
     if (lvgl_port_lock(0)) {
         crear_inicio();
@@ -512,6 +530,12 @@ void pantalla_actualizar(estado_t e, const lecturas_t *l, float t_obj, codigo_er
     if (!lista) return;
 
     int64_t ahora = esp_timer_get_time();
+    // Un cambio de estado cuenta como actividad: al volver a REPOSO la pantalla se queda
+    // encendida T_ACTIVA_US en vez de apagarse de golpe
+    if (e != ult_estado) {
+        ult_estado = e;
+        marcar_actividad();
+    }
     portENTER_CRITICAL(&mux);
     t_obj_actual = t_obj;
     if (editando && ahora - t_edicion_us > T_EDICION_US) editando = false;
