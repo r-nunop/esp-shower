@@ -378,7 +378,7 @@ Empezamos con una STEMinds Eduponics Mini, pero se nos averió (regulador de 3,3
 
 ## 7. Casos de uso y vídeos demostrativos
 
-Vídeo general del proyecto: Pendiente (dura 5:54 y pesa 126 MB, así que no cabe en GitHub).
+Vídeo general del proyecto: [Vídeo de demostración (SharePoint UPM, 5:54)](https://upm365.sharepoint.com/:v:/s/SBC26M14/IQC9npH0LrL1Rao5gyOLI1sjAfPTbUGc5ewO8eFGARLeHN4?e=moHw1Y). Está en el SharePoint del grupo.
 
 El vídeo tiene cinco partes:
 
